@@ -1,12 +1,26 @@
-# Nexo Brasil
+<div align="center">
 
-O Brasil em dados, município por município.
+<picture><source media="(prefers-color-scheme: dark)" srcset="docs/hero-dark.svg"><img src="docs/hero-light.svg" alt="Nexo Brasil: o Brasil em dados, município por município" width="100%" /></picture>
 
-![Painel do Nexo Brasil comparando Campinas e Santos no indicador de esgotamento sanitário](docs/screenshot.png)
+![Demonstração do Nexo Brasil: busca de Campinas, comparação com Sumaré e troca de indicadores no mapa](docs/demo.gif)
+
+**5.570 municípios · 10 indicadores · dados oficiais do IBGE, INEP e FIRJAN**
+
+</div>
 
 Você busca duas cidades, escolhe um indicador e vê os valores lado a lado, a posição no ranking nacional e estadual, a diferença e a fonte. A comparação inteira cabe num link, sem login. A página `/sobre` traz a metodologia completa de cada indicador.
 
 Projeto independente, não é um site oficial do IBGE. O nome é provisório. A proposta original do projeto está em [docs/proposta.md](docs/proposta.md).
+
+## O que tem aqui
+
+- **Mapa coroplético dos 5.570 municípios** com malha municipal 2022 do IBGE, detalhamento por UF sob demanda no zoom
+- **Comparação entre duas cidades** com diferença em pontos percentuais calculada antes do arredondamento
+- **Ranking nacional e estadual** de cada município em cada indicador, com mediana de referência
+- **Boletim completo da cidade**: população, IDEB anos iniciais e finais e gestão fiscal da prefeitura, sempre visíveis
+- **Link compartilhável** que restaura cidades, indicador e comparação, com prévia formatada pra WhatsApp
+- **Acessível de verdade**: tabela navegável por teclado como alternativa ao mapa, busca que entende sem acento e distingue homônimos pela UF
+- **Pipeline com validação dura**: se qualquer regra falhar, os dados publicados não são tocados
 
 ## Como funciona
 
