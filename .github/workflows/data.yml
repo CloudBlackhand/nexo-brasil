@@ -1,0 +1,60 @@
+name: dados
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 9 1 * *"
+  pull_request:
+    paths: ["pipeline/**", "web/**"]
+
+jobs:
+  pipeline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: pip install -r pipeline/requirements.txt
+      - run: python -m pytest
+        working-directory: pipeline
+      - name: importar e validar
+        if: github.event_name != 'pull_request'
+        run: python -m nexo_pipeline
+        working-directory: pipeline
+      - uses: actions/upload-artifact@v4
+        if: always() && github.event_name != 'pull_request'
+        with:
+          name: validation-report
+          path: pipeline/validation-report.json
+      - name: mostrar o que mudou nos dados
+        if: github.event_name != 'pull_request'
+        run: |
+          if git diff --quiet -- web/public/data; then echo "sem mudancas"; exit 0; fi
+          echo "dados mudaram, revisar o validation-report antes de publicar"
+          git diff --stat -- web/public/data
+
+  web:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: web
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+      - run: npm ci
+      - run: npm run lint
+      - run: npm run typecheck
+      - run: npm test
+      - run: npm run build
+      - run: npx playwright install --with-deps chromium
+      - run: npm run test:e2e
+        env:
+          CI: "1"

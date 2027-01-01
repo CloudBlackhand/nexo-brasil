@@ -1,0 +1,99 @@
+import { expect, test, type Page } from "@playwright/test";
+
+const CAMPINAS = "3509502";
+const SUMARE = "3552403";
+
+async function pickCity(page: Page, field: string, query: string, option: RegExp) {
+  const input = page.getByRole("combobox", { name: field });
+  await input.fill(query);
+  await page.getByRole("option", { name: option }).first().click();
+}
+
+test("busca sem acento, compara e gera link compartilhavel", async ({ page }) => {
+  await page.goto("/");
+  await pickCity(page, "Sua cidade", "campinas", /^Campinas\s*SP/);
+  await expect(page.getByTestId(`pct-${CAMPINAS}`)).toHaveText("99,3%");
+
+  await pickCity(page, "Comparar com", "sumare", /^Sumaré\s*SP/);
+  await expect(page.getByTestId(`pct-${SUMARE}`)).toHaveText("97,2%");
+  await expect(page.getByTestId("diff")).toHaveText("+2,1 p.p.");
+  await expect(page.getByText("Campinas está 2,1 p.p. acima de Sumaré.")).toBeVisible();
+
+  await expect(page).toHaveURL(new RegExp(`a=${CAMPINAS}&b=${SUMARE}&ind=agua-rede-geral&ano=2022`));
+});
+
+test("link aberto em contexto novo restaura a comparacao", async ({ browser, baseURL }) => {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await page.goto(`${baseURL}/?a=${CAMPINAS}&b=${SUMARE}&ind=agua-rede-geral&ano=2022`);
+  await expect(page.getByRole("region", { name: /Sua cidade: Campinas - SP/ })).toBeVisible();
+  await expect(page.getByRole("region", { name: /Comparar com: Sumaré - SP/ })).toBeVisible();
+  await expect(page.getByTestId("diff")).toHaveText("+2,1 p.p.");
+  await ctx.close();
+});
+
+test("metadata do link descreve a comparacao", async ({ page }) => {
+  await page.goto(`/?a=${CAMPINAS}&b=${SUMARE}`);
+  await expect(page).toHaveTitle("Campinas - SP x Sumaré - SP | Nexo Brasil");
+  await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", /Campinas - SP 99,3%, Sumaré - SP 97,2%/);
+});
+
+test("codigo invalido no link mostra aviso sem quebrar", async ({ page }) => {
+  await page.goto("/?a=abc&b=9999999");
+  await expect(page.getByRole("status").filter({ hasText: "abc" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "9999999" })).toBeVisible();
+  await expect(page.getByRole("combobox", { name: "Sua cidade" })).toBeVisible();
+  await expect(page).toHaveURL(/\?ind=agua-rede-geral&ano=2022$/);
+});
+
+test("homonimos aparecem com UF", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("combobox", { name: "Sua cidade" }).fill("bom jesus");
+  await expect(page.getByRole("option", { name: /Bom Jesus - PI/ })).toBeVisible();
+  await expect(page.getByRole("option", { name: /Bom Jesus - RS/ })).toBeVisible();
+});
+
+test("fluxo so com teclado e mapa desativado", async ({ page }, info) => {
+  test.skip(info.project.name === "mobile", "teclado fisico so no desktop");
+  await page.goto("/");
+  await expect(page.getByRole("combobox", { name: "Sua cidade" })).toBeVisible();
+  await page.getByRole("button", { name: "Desativar mapa e ver tabela" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("map")).toHaveCount(0);
+  await expect(page.getByRole("table")).toBeVisible();
+
+  const filter = page.getByLabel("Filtrar por nome");
+  await filter.focus();
+  await page.keyboard.type("campinas");
+  await page.getByRole("button", { name: "Escolher Campinas - SP como sua cidade" }).focus();
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId(`pct-${CAMPINAS}`)).toHaveText("99,3%");
+
+  const other = page.getByRole("combobox", { name: "Comparar com" });
+  await other.focus();
+  await page.keyboard.type("sumare");
+  await page.keyboard.press("ArrowDown");
+  await page.keyboard.press("Enter");
+  await expect(page.getByTestId("diff")).toHaveText("+2,1 p.p.");
+});
+
+test("tabela ordena por percentual", async ({ page }, info) => {
+  test.skip(info.project.name === "mobile");
+  await page.goto("/");
+  await page.getByRole("button", { name: "Desativar mapa e ver tabela" }).click();
+  const header = page.getByRole("columnheader", { name: /Com ligação/ });
+  await header.getByRole("button").click();
+  await expect(header).toHaveAttribute("aria-sort", "descending");
+  const first = await page.locator("tbody tr").first().locator("td").nth(1).innerText();
+  expect(first).toBe("100,0%");
+});
+
+test("mapa carrega e celular recolhe o painel", async ({ page }, info) => {
+  await page.goto(`/?a=${CAMPINAS}`);
+  await expect(page.getByTestId("map")).toHaveAttribute("data-ready", "true");
+  if (info.project.name !== "mobile") return;
+  const toggle = page.getByRole("button", { name: "Recolher" });
+  await toggle.click();
+  await expect(page.getByRole("button", { name: "Abrir painel" })).toHaveAttribute("aria-expanded", "false");
+  await expect(page.locator("#painel-conteudo")).toBeHidden();
+});
