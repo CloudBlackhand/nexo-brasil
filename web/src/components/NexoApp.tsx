@@ -20,6 +20,8 @@ const MapView = dynamic(() => import("./MapView"), { ssr: false });
 type Core = { manifest: Manifest; municipios: Municipio[]; populacao: Populacao; boletim: Boletim };
 type Slot = "a" | "b";
 
+const EMPTY_VALUES: Values = {};
+
 const GROUPS: [string, string[]][] = [
   ["Saneamento", ["agua-rede-geral", "agua-canalizada", "esgoto", "lixo", "banheiro"]],
   ["Educação", ["superior-completo", "analfabetismo", "ideb-anos-iniciais"]],
@@ -53,6 +55,8 @@ export default function NexoApp() {
   const valuesCache = useRef(new Map<string, Values>());
   const [loaded, setLoaded] = useState<{ ind: string; values: Values } | null>(null);
   const [valuesError, setValuesError] = useState(false);
+  const [retryTick, setRetryTick] = useState(0);
+  const retriedFor = useRef<string | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -77,21 +81,32 @@ export default function NexoApp() {
   useEffect(() => {
     if (!meta) return;
     const apply = (v: Values) => {
+      retriedFor.current = null;
       setLoaded({ ind: meta.id, values: v });
       setValuesError(false);
     };
     let cancelled = false;
+    let timer: ReturnType<typeof setTimeout> | undefined;
     const cached = valuesCache.current.get(meta.id);
     (cached ? Promise.resolve(cached) : loadValues(meta))
       .then((v) => {
         valuesCache.current.set(meta.id, v);
         if (!cancelled) apply(v);
       })
-      .catch(() => !cancelled && setValuesError(true));
+      .catch(() => {
+        if (cancelled) return;
+        if (retriedFor.current !== meta.id) {
+          retriedFor.current = meta.id;
+          timer = setTimeout(() => setRetryTick((t) => t + 1), 2000);
+        } else {
+          setValuesError(true);
+        }
+      });
     return () => {
       cancelled = true;
+      if (timer) clearTimeout(timer);
     };
-  }, [meta]);
+  }, [meta, retryTick]);
 
   useEffect(() => {
     if (!core) return;
@@ -134,7 +149,6 @@ export default function NexoApp() {
   const b = state.b ? byCode.get(state.b) : undefined;
   const values = loaded && meta && loaded.ind === meta.id ? loaded.values : null;
   const ready = !!(core && meta && values);
-  const mapPair = core && loaded ? { meta: indicatorById(core.manifest, loaded.ind)!, values: loaded.values } : null;
   const rank = useMemo(
     () => (values && meta ? rankings(values, (c) => byCode.get(c)?.uf, meta.fator, meta.invertida) : null),
     [values, meta, byCode],
@@ -253,9 +267,20 @@ export default function NexoApp() {
                 </Section>
 
                 {valuesError && (
-                  <p role="alert" className="rounded-md border-l-4 border-danger bg-[#FDE0DB] p-3 text-sm">
-                    Não foi possível carregar esse indicador.
-                  </p>
+                  <div role="alert" className="rounded-md border-l-4 border-danger bg-[#FDE0DB] p-3 text-sm">
+                    <p>Não foi possível carregar esse indicador.</p>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        retriedFor.current = null;
+                        setValuesError(false);
+                        setRetryTick((t) => t + 1);
+                      }}
+                      className="mt-1.5 font-semibold text-primary underline"
+                    >
+                      Tentar novamente
+                    </button>
+                  </div>
                 )}
 
                 {ready ? (
@@ -334,12 +359,17 @@ export default function NexoApp() {
         </aside>
 
         <main id="conteudo" className="absolute inset-0 md:relative md:flex-1">
-          {mapPair && view === "mapa" && (
+          {core && meta && view === "mapa" && (
             <>
-              <MapView values={mapPair.values} meta={mapPair.meta} byCode={byCode} a={state.a} b={state.b} onPick={onPick} />
+              <MapView values={values ?? EMPTY_VALUES} meta={meta} byCode={byCode} a={state.a} b={state.b} onPick={onPick} />
               <div className="pointer-events-none absolute bottom-8 left-4 z-10 hidden md:block">
-                <div className="pointer-events-auto">
-                  <Legend meta={mapPair.meta} variant="overlay" />
+                <div className="pointer-events-auto space-y-2">
+                  {!values && !valuesError && (
+                    <p role="status" className="rounded-md border border-line bg-surface px-3 py-1.5 text-xs font-semibold text-muted shadow">
+                      Carregando indicador…
+                    </p>
+                  )}
+                  <Legend meta={meta} variant="overlay" />
                 </div>
               </div>
             </>
