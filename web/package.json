@@ -1,5 +1,5 @@
 {
-  "name": "web",
+  "name": "nexo-brasil",
   "version": "0.1.0",
   "private": true,
   "scripts": {
@@ -37,5 +37,6 @@
   },
   "engines": {
     "node": ">=20"
-  }
+  },
+  "description": "Indicadores municipais do Brasil com dados oficiais: saneamento, educacao, saude e gestao fiscal"
 }

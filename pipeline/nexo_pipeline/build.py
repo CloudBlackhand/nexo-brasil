@@ -283,7 +283,7 @@ def main(argv=None) -> int:
     shutil.rmtree(staging, ignore_errors=True)
     geo_work = work / "geo_out"
     if geo_work.exists():
-        shutil.copytree(geo_work, staging / "geo", dirs_exist_ok=True)
+        shutil.copytree(geo_work, staging / "geo", dirs_exist_ok=True, ignore=shutil.ignore_patterns("points.csv"))
         import csv
         points = {}
         with (work / "points.csv").open(encoding="utf-8") as fh:

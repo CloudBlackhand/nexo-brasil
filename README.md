@@ -2,9 +2,11 @@
 
 O Brasil em dados, município por município.
 
+![Painel do Nexo Brasil comparando Campinas e Santos no indicador de esgotamento sanitário](docs/screenshot.png)
+
 Você busca duas cidades, escolhe um indicador e vê os valores lado a lado, a posição no ranking nacional e estadual, a diferença e a fonte. A comparação inteira cabe num link, sem login. A página `/sobre` traz a metodologia completa de cada indicador.
 
-Projeto independente, não é um site oficial do IBGE. O nome é provisório.
+Projeto independente, não é um site oficial do IBGE. O nome é provisório. A proposta original do projeto está em [docs/proposta.md](docs/proposta.md).
 
 ## Como funciona
 
