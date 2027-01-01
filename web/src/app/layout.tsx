@@ -1,15 +1,11 @@
 import type { Metadata, Viewport } from "next";
-import { Geist, Geist_Mono } from "next/font/google";
+import { Raleway } from "next/font/google";
 import "./globals.css";
 
-const geistSans = Geist({
-  variable: "--font-geist-sans",
+const raleway = Raleway({
+  variable: "--font-raleway",
   subsets: ["latin"],
-});
-
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
-  subsets: ["latin"],
+  weight: ["400", "500", "600", "700", "800"],
 });
 
 const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
@@ -18,20 +14,20 @@ const siteUrl = process.env.VERCEL_PROJECT_PRODUCTION_URL
 
 export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
-  title: "Nexo Brasil, o Brasil em dados, município por município",
+  title: "Nexo Brasil | Painel de indicadores municipais",
   description:
-    "Compare saneamento, educação e saúde entre municípios brasileiros. Dados do Censo 2022 e do registro civil do IBGE.",
+    "Compare saneamento, educação, saúde e gestão fiscal entre os 5.570 municípios brasileiros, com dados oficiais do IBGE, INEP e FIRJAN.",
 };
 
 export const viewport: Viewport = {
-  themeColor: "#080B10",
-  colorScheme: "dark",
+  themeColor: "#071D41",
+  colorScheme: "light",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="pt-BR" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
-      <body className="h-full overflow-hidden bg-bg font-sans text-fg">{children}</body>
+    <html lang="pt-BR" className={`${raleway.variable} h-full antialiased`}>
+      <body className="h-full bg-bg font-sans text-fg">{children}</body>
     </html>
   );
 }

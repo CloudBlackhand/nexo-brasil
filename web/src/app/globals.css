@@ -1,16 +1,23 @@
 @import "tailwindcss";
 
 @theme inline {
-  --color-bg: #080b10;
-  --color-surface: #10151d;
-  --color-surface-2: #161d28;
-  --color-line: #232c3a;
-  --color-fg: #e6ebf2;
-  --color-muted: #8a96a8;
-  --color-green: #00e5a0;
-  --color-blue: #388bff;
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
+  --color-bg: #f8f8f8;
+  --color-surface: #ffffff;
+  --color-surface-2: #f0f0f0;
+  --color-line: #cccccc;
+  --color-fg: #333333;
+  --color-muted: #555555;
+  --color-primary: #1351b4;
+  --color-primary-dark: #0c326f;
+  --color-primary-darker: #071d41;
+  --color-primary-light: #dbe8fb;
+  --color-a: #1351b4;
+  --color-b: #b45309;
+  --color-warn-bg: #fff5c2;
+  --color-warn-line: #ffcd07;
+  --color-danger: #e52207;
+  --font-sans: var(--font-raleway);
+  --font-mono: var(--font-raleway);
 }
 
 html,
@@ -19,35 +26,27 @@ body {
   color: var(--color-fg);
 }
 
+body {
+  font-feature-settings: "lnum" 1, "tnum" 1;
+}
+
 :focus-visible {
-  outline: 2px solid var(--color-green);
+  outline: 3px solid #c2850c;
   outline-offset: 2px;
 }
 
 .maplibregl-ctrl-group {
-  background: var(--color-surface) !important;
   border: 1px solid var(--color-line);
-}
-
-.maplibregl-ctrl-group button + button {
-  border-top-color: var(--color-line) !important;
-}
-
-.maplibregl-ctrl-group button .maplibregl-ctrl-icon {
-  filter: invert(1);
+  box-shadow: 0 1px 6px rgb(51 51 51 / 0.16) !important;
 }
 
 .maplibregl-ctrl-attrib {
-  background: rgb(16 21 29 / 0.85) !important;
+  background: rgb(255 255 255 / 0.9) !important;
   color: var(--color-muted);
 }
 
 .maplibregl-ctrl-attrib a {
   color: var(--color-muted);
-}
-
-.maplibregl-ctrl-attrib-button {
-  filter: invert(1);
 }
 
 @media (prefers-reduced-motion: reduce) {

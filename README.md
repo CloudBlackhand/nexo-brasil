@@ -2,7 +2,7 @@
 
 O Brasil em dados, município por município.
 
-Você busca duas cidades, escolhe um indicador e vê os valores lado a lado, a diferença e a fonte. A comparação inteira cabe num link, sem login.
+Você busca duas cidades, escolhe um indicador e vê os valores lado a lado, a posição no ranking nacional e estadual, a diferença e a fonte. A comparação inteira cabe num link, sem login. A página `/sobre` traz a metodologia completa de cada indicador.
 
 Projeto independente, não é um site oficial do IBGE. O nome é provisório.
 

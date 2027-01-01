@@ -8,7 +8,7 @@ type Props = {
   index: Municipio[];
   label: string;
   placeholder: string;
-  accent: "green" | "blue";
+  accent: "a" | "b";
   onSelect: (m: Municipio) => void;
   exclude?: string | null;
   onFocus?: () => void;
@@ -45,13 +45,17 @@ export default function SearchBox({ index, label: fieldLabel, placeholder, accen
     }
   };
 
-  const ring = accent === "green" ? "focus:border-green" : "focus:border-blue";
+  const ring = accent === "a" ? "focus:border-a focus:ring-a/30" : "focus:border-b focus:ring-b/30";
 
   return (
     <div className="relative">
-      <label htmlFor={`${id}-input`} className="mb-1 block text-xs font-medium uppercase tracking-wide text-muted">
+      <label htmlFor={`${id}-input`} className="mb-1 block text-sm font-semibold text-fg">
         {fieldLabel}
       </label>
+      <svg aria-hidden viewBox="0 0 20 20" className="pointer-events-none absolute left-3 top-[34px] h-4 w-4 text-muted">
+        <circle cx="8.5" cy="8.5" r="5.5" stroke="currentColor" strokeWidth="2" fill="none" />
+        <path d="M13 13l4 4" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
+      </svg>
       <input
         id={`${id}-input`}
         type="text"
@@ -75,14 +79,14 @@ export default function SearchBox({ index, label: fieldLabel, placeholder, accen
         }}
         onBlur={() => setTimeout(() => setOpen(false), 120)}
         onKeyDown={onKeyDown}
-        className={`w-full rounded-lg border border-line bg-bg px-3 py-2 text-sm text-fg placeholder:text-muted/70 focus:outline-none ${ring}`}
+        className={`h-10 w-full rounded-md border border-[#888] bg-surface pl-9 pr-3 text-sm text-fg placeholder:italic placeholder:text-muted focus:outline-none focus:ring-4 ${ring}`}
       />
       {expanded && (
         <ul
           id={`${id}-list`}
           role="listbox"
           aria-label={`Sugestões para ${fieldLabel}`}
-          className="absolute z-30 mt-1 max-h-72 w-full overflow-auto rounded-lg border border-line bg-surface-2 py-1 shadow-xl"
+          className="absolute z-30 mt-1 max-h-72 w-full overflow-auto rounded-md border border-line bg-surface py-1 shadow-[0_4px_12px_rgba(51,51,51,0.2)]"
         >
           {results.length === 0 ? (
             <li className="px-3 py-2 text-sm text-muted" role="option" aria-selected={false} aria-disabled>
@@ -100,10 +104,10 @@ export default function SearchBox({ index, label: fieldLabel, placeholder, accen
                   choose(m);
                 }}
                 onMouseEnter={() => setActive(i)}
-                className={`flex cursor-pointer justify-between px-3 py-2 text-sm ${i === active ? "bg-line" : ""}`}
+                className={`flex cursor-pointer justify-between px-3 py-2 text-sm ${i === active ? "bg-primary-light text-primary-darker" : ""}`}
               >
                 <span>{m.nome}</span>
-                <span className="font-mono text-xs text-muted">{m.uf}</span>
+                <span className="text-xs font-semibold text-muted">{m.uf}</span>
                 <span className="sr-only">{label(m)}</span>
               </li>
             ))

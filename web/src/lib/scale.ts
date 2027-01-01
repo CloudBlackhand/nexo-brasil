@@ -1,5 +1,5 @@
-export const COLORS: readonly string[] = ["#2A2F5A", "#2B4F8E", "#2F79B5", "#2AA3B8", "#1CC6A4", "#00E5A0"];
-export const NO_DATA_COLOR = "#3A414D";
+export const COLORS: readonly string[] = ["#B2182B", "#EF8A62", "#FDDBC7", "#D1E5F0", "#67A9CF", "#2166AC"];
+export const NO_DATA_COLOR = "#BDBDBD";
 export const DEFAULT_BREAKS = [40, 60, 75, 85, 95];
 
 export type ScaleConfig = { quebras: number[]; invertida?: boolean };

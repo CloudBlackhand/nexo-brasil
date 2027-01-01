@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { diffPP, formatDiff, formatPct, formatValue, pct } from "./indicator";
+import { diffPP, formatDiff, formatPct, formatValue, pct, rankings } from "./indicator";
 import { COLORS, NO_DATA_COLOR, classify, colorFor, legend, stepExpression } from "./scale";
 
 const BREAKS_TEST = [40, 60, 75, 85, 95];
@@ -128,5 +128,23 @@ describe("scale", () => {
     expect(l[0].label).toContain("menos de");
     expect(stepExpression({ quebras: [...BREAKS_TEST] })).toEqual(["step", ["get", "v"], COLORS[0], 40, COLORS[1], 60, COLORS[2], 75, COLORS[3], 85, COLORS[4], 95, COLORS[5]]);
     expect(stepExpression({ quebras: [...BREAKS_TEST], invertida: true })[2]).toBe(COLORS[5]);
+  });
+});
+
+describe("rankings", () => {
+  const uf = (c: string) => (c.startsWith("35") ? "SP" : "RS");
+  const values = { "3500001": [90, 100], "3500002": [80, 100], "4300001": [90, 100], "4300002": [50, 100], "4300003": null } as Record<string, import("./indicator").Entry>;
+  it("ordena do melhor pro pior com empate dividindo posicao", () => {
+    const r = rankings(values, uf, 100, false);
+    expect(r.byCode.get("3500001")).toEqual({ pos: 1, total: 4, posUf: 1, totalUf: 2 });
+    expect(r.byCode.get("4300001")!.pos).toBe(1);
+    expect(r.byCode.get("3500002")!.pos).toBe(3);
+    expect(r.byCode.get("4300002")).toEqual({ pos: 4, total: 4, posUf: 2, totalUf: 2 });
+    expect(r.byCode.has("4300003")).toBe(false);
+    expect(r.mediana).toBe(85);
+  });
+  it("inverte quando menor e melhor", () => {
+    const r = rankings(values, uf, 100, true);
+    expect(r.byCode.get("4300002")!.pos).toBe(1);
   });
 });

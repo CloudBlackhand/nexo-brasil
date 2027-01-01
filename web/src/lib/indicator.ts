@@ -48,3 +48,37 @@ export function formatPP(v: number | null): string {
 export function formatInt(v: number): string {
   return intFmt.format(v);
 }
+
+export type Ranking = { pos: number; total: number; posUf: number; totalUf: number };
+export type Rankings = { byCode: Map<string, Ranking>; mediana: number | null };
+
+// posição 1 = melhor. Empates dividem a mesma posição (ranking olímpico).
+export function rankings(values: Record<string, Entry>, ufOf: (codigo: string) => string | undefined, fator: number, invertida: boolean): Rankings {
+  const list = Object.keys(values)
+    .map((c) => ({ c, v: pct(values[c], fator), uf: ufOf(c) }))
+    .filter((x): x is { c: string; v: number; uf: string } => x.v !== null && !!x.uf);
+  const better = (x: number, y: number) => (invertida ? x - y : y - x);
+  list.sort((x, y) => better(x.v, y.v));
+  const byCode = new Map<string, Ranking>();
+  const ufCount = new Map<string, number>();
+  list.forEach((x) => ufCount.set(x.uf, (ufCount.get(x.uf) ?? 0) + 1));
+  const ufSeen = new Map<string, { n: number; lastV: number; lastPos: number }>();
+  let lastV = NaN;
+  let lastPos = 0;
+  list.forEach((x, i) => {
+    const pos = x.v === lastV ? lastPos : i + 1;
+    lastV = x.v;
+    lastPos = pos;
+    const s = ufSeen.get(x.uf) ?? { n: 0, lastV: NaN, lastPos: 0 };
+    s.n += 1;
+    const posUf = x.v === s.lastV ? s.lastPos : s.n;
+    s.lastV = x.v;
+    s.lastPos = posUf;
+    ufSeen.set(x.uf, s);
+    byCode.set(x.c, { pos, total: list.length, posUf, totalUf: ufCount.get(x.uf)! });
+  });
+  const sorted = list.map((x) => x.v).sort((a, b) => a - b);
+  const n = sorted.length;
+  const mediana = n === 0 ? null : n % 2 ? sorted[(n - 1) / 2] : (sorted[n / 2 - 1] + sorted[n / 2]) / 2;
+  return { byCode, mediana };
+}

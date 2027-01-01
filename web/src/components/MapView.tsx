@@ -28,7 +28,7 @@ type BBox = [number, number, number, number];
 const BRAZIL: BBox = [-74, -33.8, -28.8, 5.3];
 const DETAIL_ZOOM = 5.5;
 const EMPTY: FeatureCollection = { type: "FeatureCollection", features: [] };
-const SLOT_COLOR = { a: "#00E5A0", b: "#388BFF" };
+const SLOT_COLOR = { a: "#1351B4", b: "#B45309" };
 
 function bboxOf(f: MuniFeature): BBox {
   const b: BBox = [Infinity, Infinity, -Infinity, -Infinity];
@@ -47,7 +47,7 @@ const union = (x: BBox, y: BBox): BBox => [Math.min(x[0], y[0]), Math.min(x[1], 
 const intersects = (x: BBox, y: BBox) => x[0] <= y[2] && x[2] >= y[0] && x[1] <= y[3] && x[3] >= y[1];
 
 function padding(): maplibregl.PaddingOptions {
-  if (window.innerWidth >= 768) return { left: 420, right: 48, top: 48, bottom: 48 };
+  if (window.innerWidth >= 768) return { left: 230, right: 64, top: 48, bottom: 48 };
   return { left: 24, right: 24, top: 24, bottom: Math.round(window.innerHeight * 0.55) };
 }
 
@@ -65,12 +65,12 @@ const reducedMotion = () => window.matchMedia("(prefers-reduced-motion: reduce)"
 function hatch(): ImageData {
   const size = 8;
   const data = new Uint8ClampedArray(size * size * 4);
-  const c = [0x3a, 0x41, 0x4d];
+  const c = [0xe6, 0xe6, 0xe6];
   for (let y = 0; y < size; y++)
     for (let x = 0; x < size; x++) {
       const i = (y * size + x) * 4;
       const on = (x + y) % size < 2;
-      data.set(on ? [c[0] + 40, c[1] + 40, c[2] + 40, 255] : [c[0], c[1], c[2], 255], i);
+      data.set(on ? [0x9e, 0x9e, 0x9e, 255] : [c[0], c[1], c[2], 255], i);
     }
   return new ImageData(data, size, size);
 }
@@ -93,7 +93,7 @@ function addMuniLayers(map: maplibregl.Map, source: string, meta: IndicatorMeta,
     source,
     minzoom,
     maxzoom: lineMaxzoom,
-    paint: { "line-color": "#080B10", "line-width": ["interpolate", ["linear"], ["zoom"], 3, 0.1, 6, 0.5, 9, 1], "line-opacity": 0.8 },
+    paint: { "line-color": "#FFFFFF", "line-width": ["interpolate", ["linear"], ["zoom"], 3, 0.1, 6, 0.5, 9, 1], "line-opacity": 0.9 },
   });
 }
 
@@ -122,14 +122,14 @@ export default function MapView({ values, meta, byCode, a, b, onPick }: Props) {
     let disposed = false;
     const m = new maplibregl.Map({
       container: el.current!,
-      style: { version: 8, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": "#080B10" } }] },
+      style: { version: 8, sources: {}, layers: [{ id: "bg", type: "background", paint: { "background-color": "#E8EDF3" } }] },
       bounds: BRAZIL,
       fitBoundsOptions: { padding: padding() },
       minZoom: 2.5,
       maxZoom: 12,
       dragRotate: false,
       pitchWithRotate: false,
-      attributionControl: { compact: true, customAttribution: "Malha municipal 2022 e Censo 2022, IBGE" },
+      attributionControl: { compact: true, customAttribution: "Malha municipal 2022, IBGE" },
     });
     map.current = m;
     m.touchZoomRotate.disableRotation();
@@ -189,11 +189,11 @@ export default function MapView({ values, meta, byCode, a, b, onPick }: Props) {
         m.addSource("sel", { type: "geojson", data: EMPTY });
         addMuniLayers(m, "br", metaRef.current, 0, DETAIL_ZOOM);
         addMuniLayers(m, "detail", metaRef.current, DETAIL_ZOOM);
-        const ufLine = { "line-color": "#8A96A8", "line-width": ["interpolate", ["linear"], ["zoom"], 3, 0.6, 8, 1.6], "line-opacity": 0.7 } as const;
+        const ufLine = { "line-color": "#333333", "line-width": ["interpolate", ["linear"], ["zoom"], 3, 0.7, 8, 1.8], "line-opacity": 0.75 } as const;
         m.addLayer({ id: "ufs-line", type: "line", source: "ufs", maxzoom: DETAIL_ZOOM, paint: ufLine as never });
         m.addLayer({ id: "detail-ufs-line", type: "line", source: "detail-ufs", minzoom: DETAIL_ZOOM, paint: ufLine as never });
-        m.addLayer({ id: "hover-line", type: "line", source: "hover", paint: { "line-color": "#E6EBF2", "line-width": 1.5 } });
-        m.addLayer({ id: "sel-halo", type: "line", source: "sel", paint: { "line-color": "#E6EBF2", "line-width": 6 } });
+        m.addLayer({ id: "hover-line", type: "line", source: "hover", paint: { "line-color": "#071D41", "line-width": 2 } });
+        m.addLayer({ id: "sel-halo", type: "line", source: "sel", paint: { "line-color": "#FFFFFF", "line-width": 7 } });
         m.addLayer({ id: "sel-line", type: "line", source: "sel", paint: { "line-color": ["get", "color"], "line-width": 3 } });
         setReady(true);
         refreshDetail();
@@ -275,16 +275,16 @@ export default function MapView({ values, meta, byCode, a, b, onPick }: Props) {
   return (
     <div className="absolute inset-0" aria-hidden>
       <div ref={el} className="h-full w-full" data-testid="map" data-ready={ready} />
-      {error && <p className="absolute left-1/2 top-4 -translate-x-1/2 rounded bg-surface px-3 py-2 text-sm">Não foi possível carregar o mapa. Use a tabela.</p>}
+      {error && <p className="absolute left-1/2 top-4 -translate-x-1/2 rounded-md border border-line bg-surface px-3 py-2 text-sm shadow">Não foi possível carregar o mapa. Use a tabela.</p>}
       {tip && tipMuni && (
         <div
-          className="pointer-events-none absolute z-10 rounded-md border border-line bg-surface-2 px-2 py-1 text-xs shadow-lg"
+          className="pointer-events-none absolute z-10 rounded-md border border-line bg-surface px-3 py-2 text-xs shadow-[0_4px_12px_rgba(51,51,51,0.2)]"
           style={{ left: tip.x + 12, top: tip.y + 12 }}
         >
           <span className="font-medium">
             {tipMuni.nome} - {tipMuni.uf}
           </span>{" "}
-          <span className="font-mono">{formatValue(pct(values[tip.codigo], meta.fator), meta.unidade, meta.decimais ?? 1)}</span>
+          <span className="font-bold text-primary-darker">{formatValue(pct(values[tip.codigo], meta.fator), meta.unidade, meta.decimais ?? 1)}</span>
         </div>
       )}
     </div>

@@ -26,31 +26,33 @@ test("troca de indicador muda os valores e o link", async ({ page }) => {
   await page.goto(`/?a=${CAMPINAS}`);
   await expect(page.getByTestId(`pct-${CAMPINAS}`)).toHaveText("99,3%");
 
-  await page.getByRole("button", { name: "Esgoto" }).click();
+  await page.getByRole("combobox", { name: "Escolha o indicador" }).selectOption("esgoto");
   await expect(page.getByTestId(`pct-${CAMPINAS}`)).toHaveText("94,2%");
   await expect(page).toHaveURL(/ind=esgoto/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText(/esgotamento adequado/);
 
-  await page.getByRole("button", { name: "Mortalidade infantil" }).click();
+  await page.getByRole("combobox", { name: "Escolha o indicador" }).selectOption("mortalidade-infantil");
   await expect(page.getByTestId(`pct-${CAMPINAS}`)).toHaveText(/‰/);
   await expect(page).toHaveURL(/ind=mortalidade-infantil/);
 
-  await page.getByRole("button", { name: "Superior completo" }).click();
+  await page.getByRole("combobox", { name: "Escolha o indicador" }).selectOption("superior-completo");
   await expect(page.getByTestId(`pct-${CAMPINAS}`)).toHaveText("27,5%");
 });
 
 test("notas oficiais: ideb e gestao fiscal no mapa e na ficha", async ({ page }) => {
   await page.goto(`/?a=${CAMPINAS}`);
   // ficha sempre mostra as notas, mesmo em outro indicador
-  await expect(page.getByText("IDEB 2025 anos iniciais / finais")).toBeVisible();
+  await expect(page.getByText("IDEB 2025, anos iniciais")).toBeVisible();
+  await expect(page.getByText("IDEB 2025, anos finais")).toBeVisible();
   await expect(page.getByText("Gestão fiscal (IFGF 2024)")).toBeVisible();
-  await expect(page.getByText("(excelência)")).toBeVisible();
+  await expect(page.getByText("Excelência", { exact: true })).toBeVisible();
+  await expect(page.getByText(/º de .* no Brasil/)).toBeVisible();
 
-  await page.getByRole("button", { name: "IDEB" }).click();
+  await page.getByRole("combobox", { name: "Escolha o indicador" }).selectOption("ideb-anos-iniciais");
   await expect(page.getByTestId(`pct-${CAMPINAS}`)).toHaveText("6,4");
   await expect(page).toHaveURL(/ind=ideb-anos-iniciais/);
 
-  await page.getByRole("button", { name: "Gestão fiscal" }).click();
+  await page.getByRole("combobox", { name: "Escolha o indicador" }).selectOption("ifgf");
   await expect(page.getByTestId(`pct-${CAMPINAS}`)).toHaveText("0,82");
   await expect(page).toHaveURL(/ind=ifgf/);
 });
@@ -60,7 +62,7 @@ test("link com indicador abre no indicador certo", async ({ browser, baseURL }) 
   const page = await ctx.newPage();
   await page.goto(`${baseURL}/?a=${CAMPINAS}&ind=esgoto`);
   await expect(page.getByTestId(`pct-${CAMPINAS}`)).toHaveText("94,2%");
-  await expect(page.getByRole("button", { name: "Esgoto" })).toHaveAttribute("aria-pressed", "true");
+  await expect(page.getByRole("combobox", { name: "Escolha o indicador" })).toHaveValue("esgoto");
   await ctx.close();
 });
 
@@ -98,7 +100,7 @@ test("fluxo so com teclado e mapa desativado", async ({ page }, info) => {
   test.skip(info.project.name === "mobile", "teclado fisico so no desktop");
   await page.goto("/");
   await expect(page.getByRole("combobox", { name: "Sua cidade" })).toBeVisible();
-  await page.getByRole("button", { name: "Desativar mapa e ver tabela" }).focus();
+  await page.getByRole("button", { name: "Tabela", exact: true }).focus();
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("map")).toHaveCount(0);
   await expect(page.getByRole("table")).toBeVisible();
@@ -121,12 +123,21 @@ test("fluxo so com teclado e mapa desativado", async ({ page }, info) => {
 test("tabela ordena por percentual", async ({ page }, info) => {
   test.skip(info.project.name === "mobile");
   await page.goto("/");
-  await page.getByRole("button", { name: "Desativar mapa e ver tabela" }).click();
+  await page.getByRole("button", { name: "Tabela", exact: true }).click();
   const header = page.getByRole("columnheader", { name: /Água da rede/ });
   await header.getByRole("button").click();
   await expect(header).toHaveAttribute("aria-sort", "descending");
   const first = await page.locator("tbody tr").first().locator("td").nth(1).innerText();
   expect(first).toBe("100,0%");
+});
+
+test("pagina sobre lista a metodologia de todos os indicadores", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("link", { name: "Sobre os dados" }).click();
+  await expect(page.getByRole("heading", { level: 1, name: "Sobre os dados" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Domicílios com esgotamento adequado" })).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Gestão fiscal da prefeitura (IFGF)" })).toBeVisible();
+  await expect(page.getByText("Não é um site do governo.").first()).toBeAttached();
 });
 
 test("mapa carrega e celular recolhe o painel", async ({ page }, info) => {
