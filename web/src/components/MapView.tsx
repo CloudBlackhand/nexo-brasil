@@ -6,14 +6,15 @@ import { useEffect, useRef, useState } from "react";
 import { feature, mesh } from "topojson-client";
 import type { GeometryCollection, Topology } from "topojson-specification";
 import type { Feature, FeatureCollection, MultiLineString, MultiPolygon, Polygon, Position } from "geojson";
-import { loadTopo, type Municipio, type Values } from "@/lib/data";
-import { formatPct, pct } from "@/lib/indicator";
+import { loadTopo, type IndicatorMeta, type Municipio, type Values } from "@/lib/data";
+import { formatValue, pct } from "@/lib/indicator";
 import { stepExpression } from "@/lib/scale";
 
 maplibregl.setWorkerUrl("/maplibre/maplibre-gl-worker.mjs");
 
 type Props = {
   values: Values;
+  meta: IndicatorMeta;
   byCode: Map<string, Municipio>;
   a: string | null;
   b: string | null;
@@ -74,13 +75,17 @@ function hatch(): ImageData {
   return new ImageData(data, size, size);
 }
 
-function decorate(topo: Topo, values: Values): MuniFeature[] {
+function decorate(topo: Topo, values: Values, meta: IndicatorMeta): MuniFeature[] {
   const fc = feature(topo, topo.objects.municipios) as FeatureCollection<Polygon | MultiPolygon, MuniProps>;
-  return fc.features.map((f) => ({ ...f, id: Number(f.properties.id), properties: { ...f.properties, v: pct(values[f.properties.id]) ?? -1 } }));
+  return fc.features.map((f) => ({ ...f, id: Number(f.properties.id), properties: { ...f.properties, v: pct(values[f.properties.id], meta.fator) ?? -1 } }));
 }
 
-function addMuniLayers(map: maplibregl.Map, source: string, minzoom = 0, lineMaxzoom = 24) {
-  map.addLayer({ id: `${source}-fill`, type: "fill", source, minzoom, filter: [">=", ["get", "v"], 0], paint: { "fill-color": stepExpression() as never } });
+function fillPaint(meta: IndicatorMeta) {
+  return stepExpression({ quebras: meta.quebras, invertida: meta.invertida });
+}
+
+function addMuniLayers(map: maplibregl.Map, source: string, meta: IndicatorMeta, minzoom = 0, lineMaxzoom = 24) {
+  map.addLayer({ id: `${source}-fill`, type: "fill", source, minzoom, filter: [">=", ["get", "v"], 0], paint: { "fill-color": fillPaint(meta) as never } });
   map.addLayer({ id: `${source}-nodata`, type: "fill", source, minzoom, filter: ["<", ["get", "v"], 0], paint: { "fill-pattern": "hatch" } });
   map.addLayer({
     id: `${source}-line`,
@@ -92,12 +97,16 @@ function addMuniLayers(map: maplibregl.Map, source: string, minzoom = 0, lineMax
   });
 }
 
-export default function MapView({ values, byCode, a, b, onPick }: Props) {
+export default function MapView({ values, meta, byCode, a, b, onPick }: Props) {
   const el = useRef<HTMLDivElement>(null);
   const map = useRef<maplibregl.Map | null>(null);
   const features = useRef(new Map<string, MuniFeature>());
   const bboxes = useRef(new Map<string, BBox>());
+  const brTopo = useRef<Topo | null>(null);
+  const ufTopos = useRef(new Map<string, Topo>());
   const onPickRef = useRef(onPick);
+  const valuesRef = useRef(values);
+  const metaRef = useRef(meta);
   const selection = useRef<Selection>([]);
   const [ready, setReady] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -105,7 +114,9 @@ export default function MapView({ values, byCode, a, b, onPick }: Props) {
 
   useEffect(() => {
     onPickRef.current = onPick;
-  }, [onPick]);
+    valuesRef.current = values;
+    metaRef.current = meta;
+  }, [onPick, values, meta]);
 
   useEffect(() => {
     let disposed = false;
@@ -125,7 +136,6 @@ export default function MapView({ values, byCode, a, b, onPick }: Props) {
     m.addControl(new maplibregl.NavigationControl({ showCompass: false }), "top-right");
 
     const ufBoxes = new Map<string, BBox>();
-    const loadedUf = new Map<string, MuniFeature[]>();
     const loadingUf = new Set<string>();
     const loadedUfBorder = new Map<string, MultiLineString>();
 
@@ -133,18 +143,21 @@ export default function MapView({ values, byCode, a, b, onPick }: Props) {
       if (disposed || m.getZoom() < DETAIL_ZOOM) return;
       const bb = m.getBounds();
       const view: BBox = [bb.getWest(), bb.getSouth(), bb.getEast(), bb.getNorth()];
-      const needed = [...ufBoxes].filter(([uf, box]) => intersects(box, view) && !loadedUf.has(uf) && !loadingUf.has(uf)).map(([uf]) => uf);
+      const needed = [...ufBoxes].filter(([uf, box]) => intersects(box, view) && !ufTopos.current.has(uf) && !loadingUf.has(uf)).map(([uf]) => uf);
       needed.forEach((uf) => {
         loadingUf.add(uf);
         loadTopo<Topo>(`geo/uf/${uf}.json`)
           .then((topo) => {
             if (disposed) return;
-            const fs = decorate(topo, values);
-            loadedUf.set(uf, fs);
+            ufTopos.current.set(uf, topo);
+            const fs = decorate(topo, valuesRef.current, metaRef.current);
             fs.forEach((f) => features.current.set(f.properties.id, f));
             if (selection.current.length) paintSelection(m, selection.current, features.current);
             loadedUfBorder.set(uf, mesh(topo, topo.objects.municipios, (x, y) => x === y));
-            (m.getSource("detail") as maplibregl.GeoJSONSource).setData({ type: "FeatureCollection", features: [...loadedUf.values()].flat() });
+            (m.getSource("detail") as maplibregl.GeoJSONSource).setData({
+              type: "FeatureCollection",
+              features: [...ufTopos.current.values()].flatMap((t) => decorate(t, valuesRef.current, metaRef.current)),
+            });
             (m.getSource("detail-ufs") as maplibregl.GeoJSONSource).setData({
               type: "FeatureCollection",
               features: [...loadedUfBorder.values()].map((geometry) => ({ type: "Feature", properties: {}, geometry })),
@@ -158,7 +171,8 @@ export default function MapView({ values, byCode, a, b, onPick }: Props) {
       try {
         const topo = await loadTopo<Topo>("geo/br-municipios-z0.json");
         if (disposed) return;
-        const fs = decorate(topo, values);
+        brTopo.current = topo;
+        const fs = decorate(topo, valuesRef.current, metaRef.current);
         fs.forEach((f) => {
           const box = bboxOf(f);
           features.current.set(f.properties.id, f);
@@ -173,8 +187,8 @@ export default function MapView({ values, byCode, a, b, onPick }: Props) {
         m.addSource("detail-ufs", { type: "geojson", data: EMPTY });
         m.addSource("hover", { type: "geojson", data: EMPTY });
         m.addSource("sel", { type: "geojson", data: EMPTY });
-        addMuniLayers(m, "br", 0, DETAIL_ZOOM);
-        addMuniLayers(m, "detail", DETAIL_ZOOM);
+        addMuniLayers(m, "br", metaRef.current, 0, DETAIL_ZOOM);
+        addMuniLayers(m, "detail", metaRef.current, DETAIL_ZOOM);
         const ufLine = { "line-color": "#8A96A8", "line-width": ["interpolate", ["linear"], ["zoom"], 3, 0.6, 8, 1.6], "line-opacity": 0.7 } as const;
         m.addLayer({ id: "ufs-line", type: "line", source: "ufs", maxzoom: DETAIL_ZOOM, paint: ufLine as never });
         m.addLayer({ id: "detail-ufs-line", type: "line", source: "detail-ufs", minzoom: DETAIL_ZOOM, paint: ufLine as never });
@@ -220,7 +234,25 @@ export default function MapView({ values, byCode, a, b, onPick }: Props) {
       m.remove();
       map.current = null;
     };
-  }, [values]);
+    // o mapa e criado uma vez so; mudancas de indicador entram pelo efeito abaixo
+  }, []);
+
+  useEffect(() => {
+    const m = map.current;
+    if (!m || !ready || !brTopo.current) return;
+    const paint = fillPaint(meta) as never;
+    m.setPaintProperty("br-fill", "fill-color", paint);
+    m.setPaintProperty("detail-fill", "fill-color", paint);
+    const br = decorate(brTopo.current, values, meta);
+    br.forEach((f) => features.current.set(f.properties.id, f));
+    (m.getSource("br") as maplibregl.GeoJSONSource)?.setData({ type: "FeatureCollection", features: br });
+    if (ufTopos.current.size) {
+      const detail = [...ufTopos.current.values()].flatMap((t) => decorate(t, values, meta));
+      detail.forEach((f) => features.current.set(f.properties.id, f));
+      (m.getSource("detail") as maplibregl.GeoJSONSource)?.setData({ type: "FeatureCollection", features: detail });
+    }
+    paintSelection(m, selection.current, features.current);
+  }, [values, meta, ready]);
 
   useEffect(() => {
     const m = map.current;
@@ -252,7 +284,7 @@ export default function MapView({ values, byCode, a, b, onPick }: Props) {
           <span className="font-medium">
             {tipMuni.nome} - {tipMuni.uf}
           </span>{" "}
-          <span className="font-mono">{formatPct(pct(values[tip.codigo]))}</span>
+          <span className="font-mono">{formatValue(pct(values[tip.codigo], meta.fator), meta.unidade)}</span>
         </div>
       )}
     </div>

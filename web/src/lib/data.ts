@@ -1,4 +1,4 @@
-import type { Pair } from "./indicator";
+import type { Entry } from "./indicator";
 
 export type Municipio = {
   codigo: string;
@@ -13,26 +13,35 @@ export type RawMunicipio = [string, string, string, string, number | null, numbe
 
 export type IndicatorMeta = {
   id: string;
-  ano: number;
+  ano: string;
   nome: string;
+  nome_curto: string;
+  pergunta: string;
   unidade: string;
+  fator: number;
+  invertida: boolean;
+  quebras: number[];
+  rotulo_universo: string;
   definicao: string;
   numerador: string;
   denominador: string;
   ressalva: string;
+  tipo: "razao" | "taxa";
   arquivo: string;
-  fonte: { instituicao: string; pesquisa: string; tabela: string; titulo: string; url: string; api: string };
+  fonte: { instituicao: string; pesquisa: string; tabela: string; titulo: string; url: string; api: string; extra?: string };
 };
 
 export type Manifest = {
   projeto: string;
   importado_em: string;
   indicadores: IndicatorMeta[];
+  populacao: { arquivo: string; ano: number; fonte: { instituicao: string; pesquisa: string; tabela: string; url: string } };
   malha: { instituicao: string; nome: string; url: string };
   arquivos: { path: string; bytes: number; gzip_bytes: number; sha256: string }[];
 };
 
-export type Values = Record<string, Pair>;
+export type Values = Record<string, Entry>;
+export type Populacao = Record<string, number | null>;
 
 export const DATA_BASE = "/data";
 
@@ -46,13 +55,20 @@ async function getJson<T>(path: string): Promise<T> {
   return r.json() as Promise<T>;
 }
 
-export async function loadCore(): Promise<{ manifest: Manifest; municipios: Municipio[]; values: Values; meta: IndicatorMeta }> {
+export async function loadCore(): Promise<{ manifest: Manifest; municipios: Municipio[]; populacao: Populacao }> {
   const [manifest, rows] = await Promise.all([getJson<Manifest>("manifest.json"), getJson<RawMunicipio[]>("municipios.json")]);
-  const meta = manifest.indicadores[0];
-  const values = await getJson<Values>(meta.arquivo);
-  return { manifest, municipios: toMunicipios(rows), values, meta };
+  const populacao = await getJson<Populacao>(manifest.populacao.arquivo);
+  return { manifest, municipios: toMunicipios(rows), populacao };
+}
+
+export function loadValues(meta: IndicatorMeta): Promise<Values> {
+  return getJson<Values>(meta.arquivo);
 }
 
 export function loadTopo<T>(path: string): Promise<T> {
   return getJson<T>(path);
+}
+
+export function indicatorById(manifest: Manifest, id: string): IndicatorMeta | undefined {
+  return manifest.indicadores.find((i) => i.id === id);
 }

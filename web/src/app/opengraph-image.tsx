@@ -12,8 +12,8 @@ export default function Image() {
           Nexo <span style={{ color: "#00E5A0", marginLeft: 12 }}>Brasil</span>
         </div>
         <div style={{ display: "flex", flexDirection: "column", gap: 24 }}>
-          <div style={{ fontSize: 64, fontWeight: 700, lineHeight: 1.1 }}>Quantos domicílios da sua cidade têm ligação à rede de água?</div>
-          <div style={{ fontSize: 32, color: "#8A96A8" }}>Compare dois municípios com dados do Censo 2022 do IBGE.</div>
+          <div style={{ fontSize: 64, fontWeight: 700, lineHeight: 1.1 }}>Saneamento, educação e saúde da sua cidade, em números.</div>
+          <div style={{ fontSize: 32, color: "#8A96A8" }}>Compare dois municípios com dados oficiais do IBGE.</div>
         </div>
         <div style={{ display: "flex", gap: 16 }}>
           {["#2A2F5A", "#2B4F8E", "#2F79B5", "#2AA3B8", "#1CC6A4", "#00E5A0"].map((c) => (

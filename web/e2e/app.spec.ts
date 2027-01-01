@@ -19,13 +19,39 @@ test("busca sem acento, compara e gera link compartilhavel", async ({ page }) =>
   await expect(page.getByTestId("diff")).toHaveText("+2,1 p.p.");
   await expect(page.getByText("Campinas está 2,1 p.p. acima de Sumaré.")).toBeVisible();
 
-  await expect(page).toHaveURL(new RegExp(`a=${CAMPINAS}&b=${SUMARE}&ind=agua-rede-geral&ano=2022`));
+  await expect(page).toHaveURL(new RegExp(`a=${CAMPINAS}&b=${SUMARE}$`));
+});
+
+test("troca de indicador muda os valores e o link", async ({ page }) => {
+  await page.goto(`/?a=${CAMPINAS}`);
+  await expect(page.getByTestId(`pct-${CAMPINAS}`)).toHaveText("99,3%");
+
+  await page.getByRole("button", { name: "Esgoto" }).click();
+  await expect(page.getByTestId(`pct-${CAMPINAS}`)).toHaveText("94,2%");
+  await expect(page).toHaveURL(/ind=esgoto/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText(/esgotamento adequado/);
+
+  await page.getByRole("button", { name: "Mortalidade infantil" }).click();
+  await expect(page.getByTestId(`pct-${CAMPINAS}`)).toHaveText(/‰/);
+  await expect(page).toHaveURL(/ind=mortalidade-infantil/);
+
+  await page.getByRole("button", { name: "Superior completo" }).click();
+  await expect(page.getByTestId(`pct-${CAMPINAS}`)).toHaveText("27,5%");
+});
+
+test("link com indicador abre no indicador certo", async ({ browser, baseURL }) => {
+  const ctx = await browser.newContext();
+  const page = await ctx.newPage();
+  await page.goto(`${baseURL}/?a=${CAMPINAS}&ind=esgoto`);
+  await expect(page.getByTestId(`pct-${CAMPINAS}`)).toHaveText("94,2%");
+  await expect(page.getByRole("button", { name: "Esgoto" })).toHaveAttribute("aria-pressed", "true");
+  await ctx.close();
 });
 
 test("link aberto em contexto novo restaura a comparacao", async ({ browser, baseURL }) => {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();
-  await page.goto(`${baseURL}/?a=${CAMPINAS}&b=${SUMARE}&ind=agua-rede-geral&ano=2022`);
+  await page.goto(`${baseURL}/?a=${CAMPINAS}&b=${SUMARE}`);
   await expect(page.getByRole("region", { name: /Sua cidade: Campinas - SP/ })).toBeVisible();
   await expect(page.getByRole("region", { name: /Comparar com: Sumaré - SP/ })).toBeVisible();
   await expect(page.getByTestId("diff")).toHaveText("+2,1 p.p.");
@@ -38,12 +64,11 @@ test("metadata do link descreve a comparacao", async ({ page }) => {
   await expect(page.locator('meta[property="og:description"]')).toHaveAttribute("content", /Campinas - SP 99,3%, Sumaré - SP 97,2%/);
 });
 
-test("codigo invalido no link mostra aviso sem quebrar", async ({ page }) => {
-  await page.goto("/?a=abc&b=9999999");
+test("codigo e indicador invalidos no link mostram aviso sem quebrar", async ({ page }) => {
+  await page.goto("/?a=abc&ind=inexistente");
   await expect(page.getByRole("status").filter({ hasText: "abc" })).toBeVisible();
-  await expect(page.getByRole("status").filter({ hasText: "9999999" })).toBeVisible();
+  await expect(page.getByRole("status").filter({ hasText: "inexistente" })).toBeVisible();
   await expect(page.getByRole("combobox", { name: "Sua cidade" })).toBeVisible();
-  await expect(page).toHaveURL(/\?ind=agua-rede-geral&ano=2022$/);
 });
 
 test("homonimos aparecem com UF", async ({ page }) => {
@@ -81,7 +106,7 @@ test("tabela ordena por percentual", async ({ page }, info) => {
   test.skip(info.project.name === "mobile");
   await page.goto("/");
   await page.getByRole("button", { name: "Desativar mapa e ver tabela" }).click();
-  const header = page.getByRole("columnheader", { name: /Com ligação/ });
+  const header = page.getByRole("columnheader", { name: /Água da rede/ });
   await header.getByRole("button").click();
   await expect(header).toHaveAttribute("aria-sort", "descending");
   const first = await page.locator("tbody tr").first().locator("td").nth(1).innerText();

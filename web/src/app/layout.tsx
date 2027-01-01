@@ -20,7 +20,7 @@ export const metadata: Metadata = {
   metadataBase: new URL(siteUrl),
   title: "Nexo Brasil, o Brasil em dados, município por município",
   description:
-    "Compare a parcela de domicílios com ligação à rede geral de água entre municípios brasileiros. Dados do Censo 2022 do IBGE.",
+    "Compare saneamento, educação e saúde entre municípios brasileiros. Dados do Censo 2022 e do registro civil do IBGE.",
 };
 
 export const viewport: Viewport = {

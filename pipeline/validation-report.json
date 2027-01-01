@@ -1,137 +1,141 @@
 {
   "ok": true,
-  "errors": [],
-  "warnings": [
-    "municipios na API de localidades fora do Censo 2022 (ignorados): 5101837 Boa Esperança do Norte-MT"
-  ],
-  "stats": {
-    "municipios_tabela": 5570,
-    "geometrias": 5570,
-    "soma_total": 72456368,
-    "total_nacional": 72456368
+  "indicadores": {
+    "agua-rede-geral": {
+      "ok": true,
+      "errors": [],
+      "warnings": [
+        "municipios na API de localidades fora da tabela (ignorados): 5101837 Boa Esperança do Norte-MT"
+      ],
+      "stats": {
+        "municipios_tabela": 5570,
+        "soma_denominador": 72456368,
+        "total_nacional": 72456368
+      }
+    },
+    "agua-canalizada": {
+      "ok": true,
+      "errors": [],
+      "warnings": [
+        "municipios na API de localidades fora da tabela (ignorados): 5101837 Boa Esperança do Norte-MT"
+      ],
+      "stats": {
+        "municipios_tabela": 5570,
+        "soma_denominador": 72456368,
+        "total_nacional": 72456368
+      }
+    },
+    "esgoto": {
+      "ok": true,
+      "errors": [],
+      "warnings": [
+        "municipios na API de localidades fora da tabela (ignorados): 5101837 Boa Esperança do Norte-MT"
+      ],
+      "stats": {
+        "municipios_tabela": 5570,
+        "soma_denominador": 72456368,
+        "total_nacional": 72456368
+      }
+    },
+    "lixo": {
+      "ok": true,
+      "errors": [],
+      "warnings": [
+        "municipios na API de localidades fora da tabela (ignorados): 5101837 Boa Esperança do Norte-MT"
+      ],
+      "stats": {
+        "municipios_tabela": 5570,
+        "soma_denominador": 72456368,
+        "total_nacional": 72456368
+      }
+    },
+    "banheiro": {
+      "ok": true,
+      "errors": [],
+      "warnings": [
+        "municipios na API de localidades fora da tabela (ignorados): 5101837 Boa Esperança do Norte-MT"
+      ],
+      "stats": {
+        "municipios_tabela": 5570,
+        "soma_denominador": 72456368,
+        "total_nacional": 72456368
+      }
+    },
+    "superior-completo": {
+      "ok": true,
+      "errors": [],
+      "warnings": [
+        "municipios na API de localidades fora da tabela (ignorados): 5101837 Boa Esperança do Norte-MT",
+        "municipios com soma do nivel1 dentro da tolerancia de arredondamento (+/-2): 2293"
+      ],
+      "stats": {
+        "municipios_tabela": 5570,
+        "soma_denominador": 154309509,
+        "total_nacional": 154309487
+      }
+    },
+    "analfabetismo": {
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "stats": {
+        "municipios_tabela": 5570,
+        "taxa_nacional": 6.55
+      }
+    },
+    "mortalidade-infantil": {
+      "ok": true,
+      "errors": [],
+      "warnings": [
+        "municipios sem taxa de mortalidade (nascimentos zerados ou ausentes na janela): 304"
+      ],
+      "stats": {
+        "municipios": 5571
+      }
+    },
+    "populacao": {
+      "ok": true,
+      "errors": [],
+      "warnings": [],
+      "stats": {
+        "total": 203080756
+      }
+    }
   },
-  "amostra_manual": [
-    {
-      "codigo": "3509502",
-      "nome": "Campinas",
-      "uf": "SP",
-      "categorias": {
-        "72129": 429543,
-        "72144": 424627,
-        "72145": 2003,
-        "72146": 980,
-        "72147": 148,
-        "72148": 127,
-        "72149": 85,
-        "72150": 27,
-        "72151": 25,
-        "72152": 611,
-        "72153": 2913
-      },
-      "num_den": [
+  "gerado_em": "2027-01-01T05:04:41+00:00",
+  "amostra_manual": {
+    "codigo": "3509502",
+    "valores": {
+      "agua-rede-geral": [
         426630,
         429543
       ],
-      "sidra": "https://sidra.ibge.gov.br/tabela/6803#/n6/3509502"
-    },
-    {
-      "codigo": "1302603",
-      "nome": "Manaus",
-      "uf": "AM",
-      "categorias": {
-        "72129": 630062,
-        "72144": 480361,
-        "72145": 55958,
-        "72146": 53973,
-        "72147": 1176,
-        "72148": 88,
-        "72149": 42,
-        "72150": 31,
-        "72151": 135,
-        "72152": 513,
-        "72153": 93743
-      },
-      "num_den": [
-        536319,
-        630062
+      "agua-canalizada": [
+        428620,
+        429543
       ],
-      "sidra": "https://sidra.ibge.gov.br/tabela/6803#/n6/1302603"
-    },
-    {
-      "codigo": "2503100",
-      "nome": "Cabaceiras",
-      "uf": "PB",
-      "categorias": {
-        "72129": 1877,
-        "72144": 792,
-        "72145": 40,
-        "72146": 11,
-        "72147": 0,
-        "72148": 13,
-        "72149": 10,
-        "72150": 0,
-        "72151": 0,
-        "72152": 6,
-        "72153": 1045
-      },
-      "num_den": [
-        832,
-        1877
+      "esgoto": [
+        404616,
+        429543
       ],
-      "sidra": "https://sidra.ibge.gov.br/tabela/6803#/n6/2503100"
-    },
-    {
-      "codigo": "4314548",
-      "nome": "Pinto Bandeira",
-      "uf": "RS",
-      "categorias": {
-        "72129": 919,
-        "72144": 395,
-        "72145": 338,
-        "72146": 253,
-        "72147": 6,
-        "72148": 79,
-        "72149": 0,
-        "72150": 0,
-        "72151": 0,
-        "72152": 0,
-        "72153": 186
-      },
-      "num_den": [
-        733,
-        919
+      "lixo": [
+        428553,
+        429543
       ],
-      "sidra": "https://sidra.ibge.gov.br/tabela/6803#/n6/4314548"
-    },
-    {
-      "codigo": "2201903",
-      "nome": "Bom Jesus",
-      "uf": "PI",
-      "categorias": {
-        "72129": 8991,
-        "72144": 7759,
-        "72145": 287,
-        "72146": 259,
-        "72147": 15,
-        "72148": 2,
-        "72149": 5,
-        "72150": 0,
-        "72151": 1,
-        "72152": 5,
-        "72153": 945
-      },
-      "num_den": [
-        8046,
-        8991
+      "banheiro": [
+        429364,
+        429543
       ],
-      "sidra": "https://sidra.ibge.gov.br/tabela/6803#/n6/2201903"
-    }
-  ],
-  "gerado_em": "2027-01-01T04:25:25+00:00",
-  "fontes": {
-    "municipios": "sidra_6803_n6_2027-01-01.json",
-    "brasil": "sidra_6803_n1_2027-01-01.json",
-    "localidades": "localidades_2027-01-01.json",
-    "malha": "malha_2022_2027-01-01.json"
+      "superior-completo": [
+        250040,
+        909152
+      ],
+      "analfabetismo": 2.31,
+      "mortalidade-infantil": [
+        353,
+        47922
+      ]
+    },
+    "nota": "conferir contra o SIDRA e a visao geral do site"
   }
 }

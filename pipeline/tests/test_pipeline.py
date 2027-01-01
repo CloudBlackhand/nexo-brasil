@@ -63,8 +63,15 @@ def test_rejects_duplicates():
 
 
 def test_rejects_inconsistent_sum():
-    report = validate(*fixture({"3500001": {"72153": "21"}}))
+    report = validate(*fixture({"3500001": {"72153": "30"}}))
     assert not report["ok"] and any("somas inconsistentes" in e for e in report["errors"])
+
+
+def test_small_rounding_differences_are_tolerated():
+    # o Censo arredonda as contagens publicadas, entao diferencas de +/-1 no nivel1 viram aviso, nao erro
+    report = validate(*fixture({"3500001": {"72153": "21"}}))
+    assert report["ok"], report["errors"]
+    assert any("tolerancia" in w for w in report["warnings"])
 
 
 def test_rejects_wrong_municipality_count():
@@ -115,19 +122,31 @@ def test_failed_validation_keeps_previous_published_version(tmp_path, monkeypatc
     import json
 
     from nexo_pipeline import build
+    from nexo_pipeline.indicators import MORTALIDADE, RATIO_INDICATORS, TAXA_INDICATORS
 
-    rows, *_ = fixture(n=10)
+    codes = [f"{3500000 + i:07d}" for i in range(10)]
     header = {"D1C": "codigo"}
-    raw = {
-        "sidra_6803_n6": [header, *rows],
-        "sidra_6803_n1": [header, {"D1C": "1", "D4C": "72129", "V": "1000"}],
-        "localidades": [{"id": int(r["D1C"]), "nome": "X", "microrregiao": {"mesorregiao": {"UF": {"sigla": "SP"}}}}
-                        for r in rows[:: len(CATEGORIES)]],
-        "malha_2022": {"type": "FeatureCollection", "features": [
-            {"type": "Feature", "properties": {"codarea": r["D1C"]}, "geometry": None} for r in rows[:: len(CATEGORIES)]]},
-    }
-    for name, data in raw.items():
+
+    def w(name, data):
         (tmp_path / f"{name}.json").write_text(json.dumps(data), encoding="utf-8")
+
+    for ind in RATIO_INDICATORS:
+        cats = sorted({ind["den"], *ind["num"], *ind.get("soma_nivel1", []), *(c for v in ind.get("sub_somas", {}).values() for c in v)})
+        w(f"{ind['id']}_n6", [header] + [{"D1C": c, "D4C": cat, "V": "10"} for c in codes for cat in cats])
+        w(f"{ind['id']}_n1", [header, {"D1C": "1", "D4C": ind["den"], "V": "1000"}])
+    for ind in TAXA_INDICATORS:
+        w(f"{ind['id']}_n6", [header] + [{"D1C": c, "V": "5.0"} for c in codes])
+        w(f"{ind['id']}_n1", [header, {"D1C": "1", "V": "5.0"}])
+    for periodo in MORTALIDADE["periodos"]:
+        for prefix in ("obitos", "nascimentos"):
+            w(f"{prefix}_{periodo}", [header] + [{"D1C": c, "V": "10"} for c in codes])
+            w(f"{prefix}_n1_{periodo}", [header, {"D1C": "1", "V": "100"}])
+    w("populacao_n6", [header] + [{"D1C": c, "V": "1000"} for c in codes])
+    w("populacao_n1", [header, {"D1C": "1", "V": "10000"}])
+    w("localidades", [{"id": int(c), "nome": "X", "microrregiao": {"mesorregiao": {"UF": {"sigla": "SP"}}}} for c in codes])
+    w("malha_2022", {"type": "FeatureCollection", "features": [
+        {"type": "Feature", "properties": {"codarea": c}, "geometry": None} for c in codes]})
+
     monkeypatch.setattr(build, "latest_raw", lambda name: tmp_path / f"{name}.json")
     monkeypatch.setattr(build, "ROOT", tmp_path)
     monkeypatch.setattr(build, "REPORT", tmp_path / "report.json")
@@ -135,6 +154,7 @@ def test_failed_validation_keeps_previous_published_version(tmp_path, monkeypatc
     out.mkdir()
     (out / "manifest.json").write_text("anterior", encoding="utf-8")
 
+    # 10 municipios esta fora da faixa esperada, entao a validacao reprova e nada e publicado
     assert build.main(["--offline", "--out", str(out)]) == 1
     assert (out / "manifest.json").read_text(encoding="utf-8") == "anterior"
     assert json.loads((tmp_path / "report.json").read_text(encoding="utf-8"))["ok"] is False

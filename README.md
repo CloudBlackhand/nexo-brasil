@@ -2,27 +2,52 @@
 
 O Brasil em dados, município por município.
 
-Primeira pergunta: **qual parcela dos domicílios da sua cidade tem ligação à rede geral de água? E na cidade ao lado?** Você busca duas cidades, vê os valores lado a lado, a diferença em pontos percentuais e a fonte. A comparação inteira cabe num link, sem login.
+Você busca duas cidades, escolhe um indicador e vê os valores lado a lado, a diferença e a fonte. A comparação inteira cabe num link, sem login.
 
 Projeto independente, não é um site oficial do IBGE. O nome é provisório.
 
 ## Como funciona
 
 ```
-pipeline/   Python. Baixa a tabela SIDRA 6803 e a malha municipal 2022, valida e gera os arquivos estáticos
+pipeline/   Python. Baixa as tabelas do SIDRA e a malha municipal 2022, valida e gera os arquivos estáticos
 web/        Next.js + MapLibre. Lê só arquivos estáticos de web/public/data, sem banco
 ```
 
 Não tem banco nem API própria. Tudo que o site usa é gerado antes pelo pipeline e versionado no git, com um `manifest.json` que registra fonte, data de importação e sha256 de cada arquivo.
 
-## O indicador
+## Os indicadores
 
-Fonte: IBGE, Censo Demográfico 2022, resultados do universo, [tabela 6803](https://sidra.ibge.gov.br/tabela/6803) (classificação 1821).
+São 8 indicadores de mapa, mais a população municipal (Censo 2022) como dado de apoio nas fichas.
 
-- **Numerador:** domicílios que possuem ligação à rede geral, somando quem usa a rede como forma principal (categoria 72144) e quem tem ligação mas usa principalmente outra forma (72145)
-- **Denominador:** total de domicílios particulares permanentes ocupados (72129)
+### Saneamento (Censo 2022, resultados do universo)
+
+| Indicador | Tabela | Conta |
+|---|---|---|
+| Água da rede | [6803](https://sidra.ibge.gov.br/tabela/6803) | possui ligação à rede geral (72144 + 72145) / total de domicílios (72129) |
+| Água canalizada | [6804](https://sidra.ibge.gov.br/tabela/6804) | canalizada até dentro da casa (72126) / total (72125) |
+| Esgoto | [6805](https://sidra.ibge.gov.br/tabela/6805) | rede geral, pluvial ou fossa ligada à rede (46290) / total (46292) |
+| Coleta de lixo | [6892](https://sidra.ibge.gov.br/tabela/6892) | coletado ou depositado em caçamba de serviço (2520) / total (10972) |
+| Banheiro | [6806](https://sidra.ibge.gov.br/tabela/6806) | banheiro de uso exclusivo (12032) / total (72117) |
+
+### Educação (Censo 2022)
+
+| Indicador | Tabela | Conta |
+|---|---|---|
+| Superior completo | [10061](https://sidra.ibge.gov.br/tabela/10061) | superior completo (99713) / pessoas de 18+ (120704) |
+| Analfabetismo | [10135](https://sidra.ibge.gov.br/tabela/10135) | taxa publicada diretamente pelo IBGE, pessoas de 15+ |
+
+### Saúde (Estatísticas do Registro Civil)
+
+| Indicador | Tabelas | Conta |
+|---|---|---|
+| Mortalidade infantil | [2682](https://sidra.ibge.gov.br/tabela/2682) e [2679](https://sidra.ibge.gov.br/tabela/2679) | óbitos de menores de 1 ano / nascidos vivos, soma de 2022 a 2024, por mil |
+
+Decisões de cálculo:
+
 - O percentual é calculado no navegador a partir das contagens inteiras, e a diferença entre cidades é calculada antes de arredondar
-- A existência de ligação não informa a regularidade do abastecimento nem a qualidade da água
+- A média de três anos na mortalidade infantil suaviza a variação aleatória dos municípios pequenos. Município sem nascimento registrado na janela fica sem taxa (304 hoje)
+- Analfabetismo e mortalidade infantil têm escala invertida: quanto menor, melhor, então valores baixos ficam verdes
+- Cada indicador tem faixas de cor próprias, calibradas pela distribuição real dos municípios (um indicador concentrado em 99% não pode usar a mesma escala de um que vai de 1% a 90%)
 
 Símbolos do SIDRA: `-` é zero absoluto e vira 0. `..`, `...` e `X` viram indisponível (`null`). Denominador zero também vira indisponível. No mapa, sem dado é hachurado e nunca usa a cor do zero.
 
@@ -53,36 +78,37 @@ O pipeline usa `npx mapshaper@0.8.29` pra simplificar a malha, então precisa de
 
 Se qualquer regra falhar, o pipeline **não** sobrescreve `web/public/data` e sai com código 1. O relatório fica em `pipeline/validation-report.json`.
 
-- 5560 a 5580 municípios, sem linha duplicada, código IBGE com 7 dígitos (sempre texto)
+- 5560 a 5580 municípios por indicador, sem linha duplicada, código IBGE com 7 dígitos (sempre texto)
 - todo município da tabela tem geometria e nome
-- 72144 + 72145 + 72153 = total, e as subcategorias de 72145 somam 72145
+- as categorias de nível 1 somam o total (tolerância de ±2 porque o Censo arredonda as contagens publicadas; hoje 229 municípios caem nessa faixa na tabela 10061)
 - numerador nunca maior que o denominador
-- soma dos municípios igual ao total Brasil (n1) da mesma tabela
-- o relatório traz uma amostra (Campinas, Manaus, Cabaceiras, Pinto Bandeira, Bom Jesus PI) com link pro SIDRA pra conferir na mão
+- soma dos municípios perto do total Brasil (n1) da mesma tabela. No registro civil a soma municipal fica naturalmente um pouco abaixo, porque o total nacional inclui óbitos e nascimentos sem município de residência conhecido, então a tolerância lá é de 1%
+- o relatório traz uma amostra de Campinas com todos os indicadores pra conferir na mão
 
-Avisos que não bloqueiam: municípios com dado suprimido e municípios que existem na API de localidades mas não no Censo 2022 (hoje só Boa Esperança do Norte, MT, instalado depois do Censo).
+Avisos que não bloqueiam: municípios com dado suprimido, municípios sem taxa de mortalidade por falta de nascimentos na janela e municípios que existem na API de localidades mas não no Censo 2022 (hoje só Boa Esperança do Norte, MT, instalado depois do Censo).
 
-Conferência manual de 01/01/2027, comparando com a API de agregados do IBGE (endpoint diferente do usado no pipeline): Campinas, Manaus, Cabaceiras e Pinto Bandeira bateram nas três categorias.
+Conferência manual de 01/01/2027, comparando com a API de agregados do IBGE (endpoint diferente do usado no pipeline): Campinas, Manaus, Cabaceiras e Pinto Bandeira bateram nas categorias de água.
 
 ## Medições
 
 Arquivos (01/01/2027):
 
-| Arquivo | Tamanho | gzip |
-|---|---|---|
-| municipios.json | 349 KB | 121 KB |
-| indicadores/agua-rede-geral-2022.json | 121 KB | 46 KB |
-| geo/br-municipios-z0.json (país, 3%) | 1070 KB | 282 KB |
-| **carga inicial de dados** | | **449 KB** |
-| geo/uf/*.json (27 UFs, 60%) | | 892 KB no total, MG é o maior com 119 KB |
+| Arquivo | gzip |
+|---|---|
+| municipios.json | 121 KB |
+| populacao-2022.json | 32 KB |
+| indicadores/*.json (8 arquivos) | 28 a 46 KB cada, 333 KB no total |
+| geo/br-municipios-z0.json (país, 3%) | 282 KB |
+| **carga inicial de dados** (manifest + municípios + população + país + 1 indicador) | **485 KB** |
+| geo/uf/*.json (27 UFs, 60%) | 892 KB no total, MG é o maior com 119 KB |
 
-A malha detalhada de cada UF só baixa quando o zoom passa de 5,5 e a UF tá na tela. A malha de origem (qualidade intermediária do IBGE) tem 3,2 MB gzip.
+A malha detalhada de cada UF só baixa quando o zoom passa de 5,5 e a UF tá na tela. Os indicadores também baixam sob demanda: só o primeiro vai na carga inicial, os outros chegam quando o usuário troca. A malha de origem (qualidade intermediária do IBGE) tem 3,2 MB gzip.
 
 Ainda falta medir: tempo até a primeira interação e memória num celular real, com aparelho e rede anotados.
 
 ## Fontes e atribuição
 
-- Dados: IBGE, Censo Demográfico 2022, tabela 6803 do SIDRA
+- Dados: IBGE, Censo Demográfico 2022 (resultados do universo) e Estatísticas do Registro Civil, via SIDRA
 - Malha: IBGE, malha municipal 2022, via API de malhas v3 (`servicodados.ibge.gov.br`)
 - Nomes e UFs: IBGE, API de localidades
 

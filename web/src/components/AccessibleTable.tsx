@@ -1,14 +1,15 @@
 "use client";
 
 import { useMemo, useState } from "react";
-import type { Municipio, Values } from "@/lib/data";
-import { formatInt, formatPct, pct } from "@/lib/indicator";
+import type { IndicatorMeta, Municipio, Values } from "@/lib/data";
+import { formatInt, formatValue, pct } from "@/lib/indicator";
 import { normalize } from "@/lib/search";
 
 type SortKey = "nome" | "uf" | "v";
 type Props = {
   municipios: Municipio[];
   values: Values;
+  meta: IndicatorMeta;
   a: string | null;
   b: string | null;
   onSet: (slot: "a" | "b", codigo: string) => void;
@@ -17,7 +18,7 @@ type Props = {
 const PAGE = 50;
 const UFS = ["AC", "AL", "AM", "AP", "BA", "CE", "DF", "ES", "GO", "MA", "MG", "MS", "MT", "PA", "PB", "PE", "PI", "PR", "RJ", "RN", "RO", "RR", "RS", "SC", "SE", "SP", "TO"];
 
-export default function AccessibleTable({ municipios, values, a, b, onSet }: Props) {
+export default function AccessibleTable({ municipios, values, meta, a, b, onSet }: Props) {
   const [q, setQ] = useState("");
   const [uf, setUf] = useState("");
   const [sort, setSort] = useState<{ key: SortKey; dir: 1 | -1 }>({ key: "nome", dir: 1 });
@@ -27,7 +28,7 @@ export default function AccessibleTable({ municipios, values, a, b, onSet }: Pro
     const nq = normalize(q);
     const list = municipios
       .filter((m) => (!uf || m.uf === uf) && (!nq || m.norm.includes(nq)))
-      .map((m) => ({ m, v: pct(values[m.codigo]) }));
+      .map((m) => ({ m, v: pct(values[m.codigo], meta.fator) }));
     list.sort((x, y) => {
       if (sort.key === "v") {
         if (x.v === null) return 1;
@@ -37,7 +38,7 @@ export default function AccessibleTable({ municipios, values, a, b, onSet }: Pro
       return x.m[sort.key === "nome" ? "norm" : "uf"].localeCompare(y.m[sort.key === "nome" ? "norm" : "uf"]) * sort.dir || x.m.norm.localeCompare(y.m.norm);
     });
     return list;
-  }, [municipios, values, q, uf, sort]);
+  }, [municipios, values, q, uf, sort, meta.fator]);
 
   const pages = Math.max(1, Math.ceil(rows.length / PAGE));
   const current = Math.min(page, pages - 1);
@@ -101,12 +102,12 @@ export default function AccessibleTable({ municipios, values, a, b, onSet }: Pro
       </div>
       <div className="min-h-0 flex-1 overflow-auto rounded-lg border border-line">
         <table className="w-full text-left text-sm">
-          <caption className="sr-only">Domicílios com ligação à rede geral de água por município, Censo 2022. Cabeçalhos ordenam a tabela.</caption>
+          <caption className="sr-only">{meta.nome} por município, referência {meta.ano}. Cabeçalhos ordenam a tabela.</caption>
           <thead className="sticky top-0 bg-surface-2 text-xs uppercase text-muted">
             <tr>
               {header("nome", "Município")}
               {header("uf", "UF")}
-              {header("v", "Com ligação", "text-right")}
+              {header("v", meta.nome_curto, "text-right")}
               <th scope="col" className="px-3 py-2 text-right">
                 Ações
               </th>
@@ -119,7 +120,7 @@ export default function AccessibleTable({ municipios, values, a, b, onSet }: Pro
                   {m.nome}
                 </th>
                 <td className="px-3 py-1.5 font-mono text-muted">{m.uf}</td>
-                <td className="px-3 py-1.5 text-right font-mono tabular-nums">{formatPct(v)}</td>
+                <td className="px-3 py-1.5 text-right font-mono tabular-nums">{formatValue(v, meta.unidade)}</td>
                 <td className="whitespace-nowrap px-3 py-1.5 text-right">
                   <button
                     type="button"
