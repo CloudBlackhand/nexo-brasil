@@ -8,11 +8,11 @@ import unicodedata
 from datetime import datetime, timezone
 from pathlib import Path
 
-from . import fetch_localidades, fetch_malha, fetch_sidra, geometry
+from . import fetch_localidades, fetch_malha, fetch_ratings, fetch_sidra, geometry, ratings
 from .common import REPORT, ROOT, WEB_DATA, latest_raw, load_json
 from .indicator import cat_column, group_rows, parse_value, ratio_value
 from .indicators import (
-    MORTALIDADE, POPULACAO, RATIO_INDICATORS, TAXA_INDICATORS, fonte_of, nascimentos_url, obitos_url, populacao_url, ratio_url, taxa_url,
+    MORTALIDADE, POPULACAO, RATING_INDICATORS, RATIO_INDICATORS, TAXA_INDICATORS, fonte_of, nascimentos_url, obitos_url, populacao_url, ratio_url, taxa_url,
 )
 from .validate import duplicates, validate_ratio, validate_taxa
 
@@ -114,6 +114,7 @@ def main(argv=None) -> int:
         fetch_sidra.fetch()
         fetch_localidades.fetch()
         fetch_malha.fetch()
+        fetch_ratings.fetch()
 
     raw = latest_raw
     paths_localidades = raw("localidades")
@@ -205,6 +206,61 @@ def main(argv=None) -> int:
         pop_errors.append(f"poucos municipios na populacao: {len(populacao)}")
     reports["populacao"] = {"ok": not pop_errors, "errors": pop_errors, "warnings": [], "stats": {"total": nat_pop}}
 
+    # Notas oficiais externas: IDEB (INEP) e IFGF (FIRJAN)
+    ideb_ai = ratings.parse_ideb(raw("ideb_anos_iniciais"))
+    ideb_af = ratings.parse_ideb(raw("ideb_anos_finais"))
+    ifgf6 = ratings.parse_ifgf(raw("ifgf"))
+    by6 = {}
+    for c in localidades:
+        by6.setdefault(c[:6], c)
+    ifgf = {}
+    ifgf_orfaos = []
+    for c6, nota in ifgf6.items():
+        c7 = by6.get(c6)
+        if c7:
+            ifgf[c7] = nota
+        else:
+            ifgf_orfaos.append(c6)
+
+    rating_series = {"ideb-anos-iniciais": ideb_ai, "ifgf": ifgf}
+    for ind in RATING_INDICATORS:
+        serie = rating_series[ind["id"]]
+        errors, warnings = [], []
+        fora_faixa = sorted(c for c, v in serie.items() if v is not None and not 0 <= v <= ind["max"])
+        if fora_faixa:
+            errors.append(f"notas fora da faixa 0-{ind['max']}: {fora_faixa[:20]}")
+        fora_malha = sorted(set(serie) - malha_codes)
+        if fora_malha:
+            nomes = ", ".join(f"{c} {localidades[c]['nome']}-{localidades[c]['uf']}" if c in localidades else c for c in fora_malha[:10])
+            warnings.append(f"codigos com nota fora da malha 2022, ignorados: {nomes}")
+        sem_nota = sorted(set(malha_codes) - {c for c, v in serie.items() if v is not None})
+        com_nota = len(malha_codes) - len(sem_nota)
+        if com_nota < 5000:
+            errors.append(f"poucos municipios com nota: {com_nota}")
+        if sem_nota:
+            warnings.append(f"municipios sem nota publicada ({len(sem_nota)}): {sem_nota[:20]}")
+        reports[ind["id"]] = {"ok": not errors, "errors": errors, "warnings": warnings, "stats": {"com_nota": com_nota}}
+        values_out[ind["id"]] = {c: round(serie.get(c), ind["decimais"] + 1) if serie.get(c) is not None else None for c in sorted(malha_codes)}
+        meta = {k: ind[k] for k in ("id", "nome", "nome_curto", "pergunta", "unidade", "fator", "invertida", "quebras", "rotulo_universo", "definicao", "ressalva", "decimais", "max")}
+        meta.update({
+            "ano": ind["ano_rotulo"],
+            "numerador": ind["numerador_desc"],
+            "denominador": ind["denominador_desc"],
+            "tipo": "taxa",
+            "arquivo": f"indicadores/{ind['id']}.json",
+            "fonte": ind["fonte"],
+        })
+        metas.append(meta)
+    if ifgf_orfaos:
+        reports["ifgf"]["warnings"].append(f"codigos do IFGF sem correspondente nas localidades ({len(ifgf_orfaos)}): {ifgf_orfaos[:10]}")
+
+    # boletim de apoio pras fichas: notas sempre visiveis independente do indicador escolhido
+    boletim = {
+        c: [ideb_ai.get(c), ideb_af.get(c), ifgf.get(c)]
+        for c in sorted(malha_codes)
+        if ideb_ai.get(c) is not None or ideb_af.get(c) is not None or ifgf.get(c) is not None
+    }
+
     report_doc = {
         "ok": all(r["ok"] for r in reports.values()),
         "indicadores": reports,
@@ -243,6 +299,7 @@ def main(argv=None) -> int:
     ]
     dump(staging / "municipios.json", municipios)
     dump(staging / "populacao-2022.json", {c: populacao[c] for c in sorted(populacao)})
+    dump(staging / "boletim.json", boletim)
     for ind_id, values in values_out.items():
         dump(staging / "indicadores" / f"{ind_id}.json", {c: (list(v) if isinstance(v, tuple) else v) for c, v in values.items()})
 
@@ -251,6 +308,7 @@ def main(argv=None) -> int:
         "projeto": "Nexo Brasil",
         "importado_em": report_doc["gerado_em"],
         "indicadores": metas,
+        "boletim": {"arquivo": "boletim.json", "campos": ["ideb_anos_iniciais_2025", "ideb_anos_finais_2025", "ifgf_2024"], "fontes": {"ideb": RATING_INDICATORS[0]["fonte"], "ifgf": RATING_INDICATORS[1]["fonte"]}},
         "populacao": {"arquivo": "populacao-2022.json", "ano": 2022, "fonte": {"instituicao": "IBGE", "pesquisa": "Censo Demográfico 2022", "tabela": POPULACAO["tabela"], "url": f"https://sidra.ibge.gov.br/tabela/{POPULACAO['tabela']}", "api": populacao_url()}},
         "malha": {
             "instituicao": "IBGE",

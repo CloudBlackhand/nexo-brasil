@@ -120,7 +120,7 @@ export default function AccessibleTable({ municipios, values, meta, a, b, onSet 
                   {m.nome}
                 </th>
                 <td className="px-3 py-1.5 font-mono text-muted">{m.uf}</td>
-                <td className="px-3 py-1.5 text-right font-mono tabular-nums">{formatValue(v, meta.unidade)}</td>
+                <td className="px-3 py-1.5 text-right font-mono tabular-nums">{formatValue(v, meta.unidade, meta.decimais ?? 1)}</td>
                 <td className="whitespace-nowrap px-3 py-1.5 text-right">
                   <button
                     type="button"

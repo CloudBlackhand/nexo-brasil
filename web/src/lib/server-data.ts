@@ -9,6 +9,8 @@ import banheiro from "../../public/data/indicadores/banheiro.json";
 import superior from "../../public/data/indicadores/superior-completo.json";
 import analfabetismo from "../../public/data/indicadores/analfabetismo.json";
 import mortalidade from "../../public/data/indicadores/mortalidade-infantil.json";
+import ideb from "../../public/data/indicadores/ideb-anos-iniciais.json";
+import ifgf from "../../public/data/indicadores/ifgf.json";
 import { formatValue, pct, type Entry } from "./indicator";
 import { label } from "./search";
 import { parseState, DEFAULT_INDICATOR } from "./url-state";
@@ -24,6 +26,8 @@ const valuesByInd: Record<string, Record<string, Entry>> = {
   "superior-completo": superior as unknown as Values,
   analfabetismo: analfabetismo as unknown as Values,
   "mortalidade-infantil": mortalidade as unknown as Values,
+  "ideb-anos-iniciais": ideb as unknown as Values,
+  ifgf: ifgf as unknown as Values,
 };
 
 const byCode = new Map((municipiosRaw as RawMunicipio[]).map(([codigo, nome, uf]) => [codigo, { nome, uf }]));
@@ -39,6 +43,6 @@ export function describeComparison(sp: Record<string, string | string[] | undefi
     .filter((c) => c.nome);
   if (!cities.length) return null;
   const title = cities.map(label).join(" x ");
-  const description = `${meta.nome}: ${cities.map((c) => `${label(c)} ${formatValue(c.v, meta.unidade)}`).join(", ")}. ${meta.fonte.pesquisa}, IBGE.`;
+  const description = `${meta.nome}: ${cities.map((c) => `${label(c)} ${formatValue(c.v, meta.unidade, meta.decimais ?? 1)}`).join(", ")}. ${meta.fonte.pesquisa}, IBGE.`;
   return { title, description };
 }

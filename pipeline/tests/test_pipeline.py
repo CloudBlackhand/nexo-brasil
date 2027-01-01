@@ -24,6 +24,56 @@ def fixture(overrides: dict[str, dict[str, str]] | None = None, n: int = 5570):
     return rows, grouped, brasil, set(codes), loc
 
 
+def make_ideb_zip(path, notas):
+    """Fabrica um zip de IDEB minimo no formato do INEP."""
+    import io
+    import zipfile
+
+    import openpyxl
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.append(["Sigla da UF", "Código do Município", "Nome do Município", "Rede", "IDEB 2025 (N x P)"])
+    for codigo, nota in notas.items():
+        ws.append(["SP", codigo, "X", "Pública", nota])
+        ws.append(["SP", codigo, "X", "Municipal", "9.9"])
+    buf = io.BytesIO()
+    wb.save(buf)
+    with zipfile.ZipFile(path, "w") as z:
+        z.writestr("divulgacao_teste/divulgacao_teste.xlsx", buf.getvalue())
+
+
+def make_ifgf_xlsx(path, notas):
+    """Fabrica uma planilha de IFGF minima no formato da FIRJAN."""
+    import openpyxl
+
+    wb = openpyxl.Workbook()
+    ws = wb.active
+    ws.title = "IFGF Geral"
+    ws.append(["Código", "UF", "Município", "IFGF 2023", "IFGF 2024"])
+    for codigo6, nota in notas.items():
+        ws.append([codigo6, "SP", "X", "0.5", nota])
+    wb.save(path)
+
+
+def test_parse_ideb_le_so_rede_publica_e_ultima_edicao(tmp_path):
+    from nexo_pipeline.ratings import parse_ideb
+
+    z = tmp_path / "ideb.zip"
+    make_ideb_zip(z, {"3509502": "6.4", "3552403": "-"})
+    out = parse_ideb(z)
+    assert out == {"3509502": 6.4, "3552403": None}
+
+
+def test_parse_ifgf_ultimo_ano_e_invalido_vira_none(tmp_path):
+    from nexo_pipeline.ratings import parse_ifgf
+
+    x = tmp_path / "ifgf.xlsx"
+    make_ifgf_xlsx(x, {"350950": "0.8218", "355240": "Dados Indisponíveis"})
+    assert parse_ifgf(x) == {"350950": 0.8218, "355240": None}
+
+
+
 def test_parse_value_sidra_symbols():
     assert parse_value("123") == 123
     assert parse_value("-") == 0
@@ -141,6 +191,9 @@ def test_failed_validation_keeps_previous_published_version(tmp_path, monkeypatc
         for prefix in ("obitos", "nascimentos"):
             w(f"{prefix}_{periodo}", [header] + [{"D1C": c, "V": "10"} for c in codes])
             w(f"{prefix}_n1_{periodo}", [header, {"D1C": "1", "V": "100"}])
+    make_ideb_zip(tmp_path / "ideb_anos_iniciais.json", {c: "6.0" for c in codes})
+    make_ideb_zip(tmp_path / "ideb_anos_finais.json", {c: "5.5" for c in codes})
+    make_ifgf_xlsx(tmp_path / "ifgf.json", {c[:6]: "0.7" for c in codes})
     w("populacao_n6", [header] + [{"D1C": c, "V": "1000"} for c in codes])
     w("populacao_n1", [header, {"D1C": "1", "V": "10000"}])
     w("localidades", [{"id": int(c), "nome": "X", "microrregiao": {"mesorregiao": {"UF": {"sigla": "SP"}}}} for c in codes])

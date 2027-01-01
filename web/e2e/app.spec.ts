@@ -39,6 +39,22 @@ test("troca de indicador muda os valores e o link", async ({ page }) => {
   await expect(page.getByTestId(`pct-${CAMPINAS}`)).toHaveText("27,5%");
 });
 
+test("notas oficiais: ideb e gestao fiscal no mapa e na ficha", async ({ page }) => {
+  await page.goto(`/?a=${CAMPINAS}`);
+  // ficha sempre mostra as notas, mesmo em outro indicador
+  await expect(page.getByText("IDEB 2025 anos iniciais / finais")).toBeVisible();
+  await expect(page.getByText("Gestão fiscal (IFGF 2024)")).toBeVisible();
+  await expect(page.getByText("(excelência)")).toBeVisible();
+
+  await page.getByRole("button", { name: "IDEB" }).click();
+  await expect(page.getByTestId(`pct-${CAMPINAS}`)).toHaveText("6,4");
+  await expect(page).toHaveURL(/ind=ideb-anos-iniciais/);
+
+  await page.getByRole("button", { name: "Gestão fiscal" }).click();
+  await expect(page.getByTestId(`pct-${CAMPINAS}`)).toHaveText("0,82");
+  await expect(page).toHaveURL(/ind=ifgf/);
+});
+
 test("link com indicador abre no indicador certo", async ({ browser, baseURL }) => {
   const ctx = await browser.newContext();
   const page = await ctx.newPage();

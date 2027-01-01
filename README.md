@@ -17,7 +17,7 @@ Não tem banco nem API própria. Tudo que o site usa é gerado antes pelo pipeli
 
 ## Os indicadores
 
-São 8 indicadores de mapa, mais a população municipal (Censo 2022) como dado de apoio nas fichas.
+São 10 indicadores de mapa, mais a população municipal (Censo 2022) e as notas oficiais (IDEB e IFGF) como dados de apoio nas fichas.
 
 ### Saneamento (Censo 2022, resultados do universo)
 
@@ -41,6 +41,22 @@ São 8 indicadores de mapa, mais a população municipal (Censo 2022) como dado 
 | Indicador | Tabelas | Conta |
 |---|---|---|
 | Mortalidade infantil | [2682](https://sidra.ibge.gov.br/tabela/2682) e [2679](https://sidra.ibge.gov.br/tabela/2679) | óbitos de menores de 1 ano / nascidos vivos, soma de 2022 a 2024, por mil |
+
+### Notas oficiais externas
+
+Essas não são calculadas pelo projeto: são publicadas prontas pelos órgãos e importadas com ano próprio de referência.
+
+| Indicador | Fonte | O que é |
+|---|---|---|
+| IDEB anos iniciais | [INEP/MEC, IDEB 2025](https://www.gov.br/inep/pt-br/areas-de-atuacao/pesquisas-estatisticas-e-indicadores/ideb/resultados) | nota de 0 a 10 do ensino fundamental anos iniciais, rede pública do município (agrega escolas municipais, estaduais e federais da cidade) |
+| Gestão fiscal (IFGF) | [FIRJAN, IFGF 2025](https://www.firjan.com.br/ifgf/) | índice de 0 a 1 da gestão fiscal da prefeitura, calculado com as contas de 2024 enviadas ao Tesouro Nacional. Acima de 0,8 excelência, 0,6 a 0,8 boa, 0,4 a 0,6 em dificuldade, abaixo crítica |
+
+Detalhes das notas:
+
+- O IFGF usa o código do município sem o dígito verificador, o pipeline remapeia pro código IBGE de 7 dígitos
+- 439 prefeituras ficam sem nota do IFGF porque não enviaram ou inconsistentaram os dados no Tesouro
+- o IDEB usa a rede "Pública" pra representar o que o estudante da cidade vive de fato, não só a rede municipal
+- as duas notas aparecem sempre na ficha da cidade, independente do indicador escolhido no mapa, junto com a população
 
 Decisões de cálculo:
 
@@ -97,7 +113,7 @@ Arquivos (01/01/2027):
 |---|---|
 | municipios.json | 121 KB |
 | populacao-2022.json | 32 KB |
-| indicadores/*.json (8 arquivos) | 28 a 46 KB cada, 333 KB no total |
+| indicadores/*.json (10 arquivos) | 28 a 46 KB cada |
 | geo/br-municipios-z0.json (país, 3%) | 282 KB |
 | **carga inicial de dados** (manifest + municípios + população + país + 1 indicador) | **485 KB** |
 | geo/uf/*.json (27 UFs, 60%) | 892 KB no total, MG é o maior com 119 KB |
@@ -109,6 +125,8 @@ Ainda falta medir: tempo até a primeira interação e memória num celular real
 ## Fontes e atribuição
 
 - Dados: IBGE, Censo Demográfico 2022 (resultados do universo) e Estatísticas do Registro Civil, via SIDRA
+- IDEB: INEP/MEC, divulgação por município 2025
+- IFGF: FIRJAN, série histórica 2013 a 2024
 - Malha: IBGE, malha municipal 2022, via API de malhas v3 (`servicodados.ibge.gov.br`)
 - Nomes e UFs: IBGE, API de localidades
 

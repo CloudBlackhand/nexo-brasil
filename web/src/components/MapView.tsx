@@ -284,7 +284,7 @@ export default function MapView({ values, meta, byCode, a, b, onPick }: Props) {
           <span className="font-medium">
             {tipMuni.nome} - {tipMuni.uf}
           </span>{" "}
-          <span className="font-mono">{formatValue(pct(values[tip.codigo], meta.fator), meta.unidade)}</span>
+          <span className="font-mono">{formatValue(pct(values[tip.codigo], meta.fator), meta.unidade, meta.decimais ?? 1)}</span>
         </div>
       )}
     </div>

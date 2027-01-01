@@ -18,7 +18,7 @@ export default function CompareCard({ a, b, va, vb, meta }: Props) {
     <section aria-label="Comparação" className="rounded-lg border border-line bg-bg p-3" aria-live="polite">
       <p className="text-xs font-medium uppercase tracking-wide text-muted">Diferença</p>
       <p className="mt-1 font-mono text-2xl font-semibold tabular-nums" data-testid="diff">
-        {formatDiff(d, meta.unidade)}
+        {formatDiff(d, meta.unidade, meta.decimais ?? 1)}
       </p>
       <p className="mt-1 text-sm">{sentence}</p>
       <p className="mt-1 text-xs text-muted">Diferença em {diffLabel(meta.unidade)}, calculada antes do arredondamento dos valores.</p>
@@ -27,14 +27,14 @@ export default function CompareCard({ a, b, va, vb, meta }: Props) {
           { m: a, v: va, c: "bg-green" },
           { m: b, v: vb, c: "bg-blue" },
         ].map(({ m, v, c }) => {
-          const width = v === null ? 0 : meta.fator === 1000 ? Math.min(100, (v / 40) * 100) : v;
+          const width = v === null ? 0 : Math.min(100, (v / (meta.max ?? (meta.unidade === "‰" ? 40 : 100))) * 100);
           return (
             <div key={m.codigo}>
               <div className="flex justify-between text-xs text-muted">
                 <span>
                   {m.nome} - {m.uf}
                 </span>
-                <span className="font-mono">{formatValue(v, meta.unidade)}</span>
+                <span className="font-mono">{formatValue(v, meta.unidade, meta.decimais ?? 1)}</span>
               </div>
               <div className="mt-1 h-2 rounded bg-line">
                 <div className={`h-2 rounded ${c}`} style={{ width: `${width}%` }} />

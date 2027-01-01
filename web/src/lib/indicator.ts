@@ -14,26 +14,31 @@ export function diffPP(a: number | null, b: number | null): number | null {
 }
 
 const numFmt = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+const numFmt2 = new Intl.NumberFormat("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const intFmt = new Intl.NumberFormat("pt-BR");
+
+const decFmt = (decimais: number) => (decimais === 2 ? numFmt2 : numFmt);
 
 export function formatPct(v: number | null): string {
   return v === null ? "Sem dado" : `${numFmt.format(v)}%`;
 }
 
-export function formatValue(v: number | null, unidade = "%"): string {
-  return v === null ? "Sem dado" : `${numFmt.format(v)}${unidade}`;
+export function formatValue(v: number | null, unidade = "%", decimais = 1): string {
+  return v === null ? "Sem dado" : `${decFmt(decimais).format(v)}${unidade}`;
 }
 
 export function diffLabel(unidade: string): string {
-  return unidade === "‰" ? "por mil" : "p.p.";
+  if (unidade === "‰") return "por mil";
+  if (unidade === "") return "pontos";
+  return "p.p.";
 }
 
-export function formatDiff(v: number | null, unidade = "%"): string {
+export function formatDiff(v: number | null, unidade = "%", decimais = 1): string {
   if (v === null) return "Sem dado";
   const rounded = Math.round(v * 10) / 10;
   const label = diffLabel(unidade);
   if (rounded === 0) return `0,0 ${label}`;
-  return `${rounded > 0 ? "+" : "−"}${numFmt.format(Math.abs(rounded))} ${label}`;
+  return `${rounded > 0 ? "+" : "−"}${decFmt(decimais).format(Math.abs(rounded))} ${label}`;
 }
 
 export function formatPP(v: number | null): string {

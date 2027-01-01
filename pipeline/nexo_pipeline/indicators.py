@@ -185,6 +185,59 @@ TAXA_INDICATORS = [
     },
 ]
 
+# Notas oficiais externas, publicadas prontas por município. Não são do IBGE.
+RATING_INDICATORS = [
+    {
+        "id": "ideb-anos-iniciais",
+        "fator": 1,
+        "unidade": "",
+        "decimais": 1,
+        "max": 10,
+        "invertida": False,
+        "quebras": [4, 5, 6, 7, 8],
+        "rotulo_universo": "escolas públicas da cidade",
+        "nome": "IDEB anos iniciais, rede pública",
+        "nome_curto": "IDEB",
+        "pergunta": "Como vai o ensino fundamental da sua cidade?",
+        "definicao": "Nota do IDEB dos anos iniciais do ensino fundamental (1º ao 5º ano) da rede pública do município, de 0 a 10. O IDEB combina o desempenho dos alunos nas provas do SAEB com a taxa de aprovação.",
+        "numerador_desc": "Nota calculada e publicada pelo INEP",
+        "denominador_desc": "Escala de 0 a 10",
+        "ressalva": "A nota agrega as escolas públicas da cidade (municipais, estaduais e federais). Municípios com poucas escolas ou alunos avaliados podem ficar sem nota.",
+        "ano_rotulo": "2025",
+        "fonte": {
+            "instituicao": "INEP/MEC",
+            "pesquisa": "Índice de Desenvolvimento da Educação Básica (IDEB)",
+            "tabela": "IDEB 2025",
+            "url": "https://www.gov.br/inep/pt-br/areas-de-atuacao/pesquisas-estatisticas-e-indicadores/ideb/resultados",
+        },
+    },
+    {
+        "id": "ifgf",
+        "fator": 1,
+        "unidade": "",
+        "decimais": 2,
+        "max": 1,
+        "invertida": False,
+        # faixas oficiais da FIRJAN: abaixo de 0,4 crítica, 0,4-0,6 dificuldade, 0,6-0,8 boa, acima de 0,8 excelência
+        "quebras": [0.4, 0.6, 0.8],
+        "rotulo_universo": "prefeitura",
+        "nome": "Gestão fiscal da prefeitura (IFGF)",
+        "nome_curto": "Gestão fiscal",
+        "pergunta": "Como vai a saúde financeira da prefeitura da sua cidade?",
+        "definicao": "Índice FIRJAN de Gestão Fiscal, de 0 a 1, calculado a partir das contas oficiais que as prefeituras enviam ao Tesouro Nacional. Combina autonomia, gastos com pessoal, investimentos e liquidez.",
+        "numerador_desc": "Índice calculado e publicado pela FIRJAN",
+        "denominador_desc": "Escala de 0 a 1",
+        "ressalva": "Acima de 0,8 é gestão de excelência, de 0,6 a 0,8 boa gestão, de 0,4 a 0,6 gestão em dificuldade e abaixo de 0,4 gestão crítica. Prefeituras que não enviam os dados ficam sem nota.",
+        "ano_rotulo": "edição 2025, contas de 2024",
+        "fonte": {
+            "instituicao": "FIRJAN",
+            "pesquisa": "Índice FIRJAN de Gestão Fiscal, com dados do Siconfi/Tesouro Nacional",
+            "tabela": "IFGF 2025",
+            "url": "https://www.firjan.com.br/ifgf/",
+        },
+    },
+]
+
 MORTALIDADE = {
     "id": "mortalidade-infantil",
     "tabela": "2682",

@@ -19,6 +19,8 @@ export type IndicatorMeta = {
   pergunta: string;
   unidade: string;
   fator: number;
+  decimais?: number;
+  max?: number;
   invertida: boolean;
   quebras: number[];
   rotulo_universo: string;
@@ -41,6 +43,7 @@ export type Manifest = {
 };
 
 export type Values = Record<string, Entry>;
+export type Boletim = Record<string, [number | null, number | null, number | null]>;
 export type Populacao = Record<string, number | null>;
 
 export const DATA_BASE = "/data";
@@ -55,10 +58,10 @@ async function getJson<T>(path: string): Promise<T> {
   return r.json() as Promise<T>;
 }
 
-export async function loadCore(): Promise<{ manifest: Manifest; municipios: Municipio[]; populacao: Populacao }> {
-  const [manifest, rows] = await Promise.all([getJson<Manifest>("manifest.json"), getJson<RawMunicipio[]>("municipios.json")]);
+export async function loadCore(): Promise<{ manifest: Manifest; municipios: Municipio[]; populacao: Populacao; boletim: Boletim }> {
+  const [manifest, rows, boletim] = await Promise.all([getJson<Manifest>("manifest.json"), getJson<RawMunicipio[]>("municipios.json"), getJson<Boletim>("boletim.json")]);
   const populacao = await getJson<Populacao>(manifest.populacao.arquivo);
-  return { manifest, municipios: toMunicipios(rows), populacao };
+  return { manifest, municipios: toMunicipios(rows), populacao, boletim };
 }
 
 export function loadValues(meta: IndicatorMeta): Promise<Values> {

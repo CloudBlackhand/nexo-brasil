@@ -16,13 +16,14 @@ import SearchBox from "./SearchBox";
 
 const MapView = dynamic(() => import("./MapView"), { ssr: false });
 
-type Core = { manifest: Manifest; municipios: Municipio[]; populacao: Populacao };
+type Core = { manifest: Manifest; municipios: Municipio[]; populacao: Populacao; boletim: import("@/lib/data").Boletim };
 type Slot = "a" | "b";
 
 const GROUPS: [string, string[]][] = [
   ["Saneamento", ["agua-rede-geral", "agua-canalizada", "esgoto", "lixo", "banheiro"]],
-  ["Educação", ["superior-completo", "analfabetismo"]],
+  ["Educação", ["superior-completo", "analfabetismo", "ideb-anos-iniciais"]],
   ["Saúde", ["mortalidade-infantil"]],
+  ["Gestão", ["ifgf"]],
 ];
 
 export default function NexoApp() {
@@ -232,12 +233,12 @@ export default function NexoApp() {
                 <>
                   <div className="space-y-2">
                     {a ? (
-                      <CityCard m={a} entry={values[a.codigo]} meta={meta} populacao={core.populacao[a.codigo]} accent="green" slotLabel="Sua cidade" onRemove={() => setSlot("a", null)} />
+                      <CityCard m={a} entry={values[a.codigo]} meta={meta} populacao={core.populacao[a.codigo]} boletim={core.boletim[a.codigo]} accent="green" slotLabel="Sua cidade" onRemove={() => setSlot("a", null)} />
                     ) : (
                       <SearchBox index={core.municipios} label="Sua cidade" placeholder="Digite o nome, ex: Campinas" accent="green" exclude={state.b} onSelect={(m) => setSlot("a", m.codigo)} />
                     )}
                     {b ? (
-                      <CityCard m={b} entry={values[b.codigo]} meta={meta} populacao={core.populacao[b.codigo]} accent="blue" slotLabel="Comparar com" onRemove={() => setSlot("b", null)} />
+                      <CityCard m={b} entry={values[b.codigo]} meta={meta} populacao={core.populacao[b.codigo]} boletim={core.boletim[b.codigo]} accent="blue" slotLabel="Comparar com" onRemove={() => setSlot("b", null)} />
                     ) : (
                       <SearchBox index={core.municipios} label="Comparar com" placeholder="Outra cidade, ex: Sumaré" accent="blue" exclude={state.a} onSelect={(m) => setSlot("b", m.codigo)} />
                     )}
